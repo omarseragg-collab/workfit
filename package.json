@@ -1,0 +1,1 @@
+{"name":"repmap","private":true,"type":"module","scripts":{"test":"node --test tests/*.mjs","stamp":"node tools/stamp.mjs"}}
