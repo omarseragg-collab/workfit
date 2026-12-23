@@ -71,7 +71,7 @@ export const Toast = () => html`<div class="toastbox" role="status" aria-live="p
 const Confirm = ({text,yes,fn,bad}) => html`<p>${text}</p><div class="row two"><button class="btn quiet" onClick=${close}>Cancel</button><button class=${'btn'+(bad?' bad':'')} onClick=${() => { close(); fn(); }}>${yes}</button></div>`;
 export const ask = (title,text,yes,fn,bad = true) => open(Confirm,{title,text,yes,fn,bad});
 
-export const Seg = ({value,options,set,label}) => html`<div class="seg" role="group" aria-label=${label}>${options.map(([k,n]) => html`<button key=${k} aria-pressed=${k===value} onClick=${() => set(k)}>${n}</button>`)}</div>`;
+export const Seg = ({value,options,set,label}) => html`<div class="seg" role="group" aria-label=${label}>${options.map(([k,n]) => html`<button type="button" key=${k} aria-pressed=${k===value} onClick=${() => set(k)}>${n}</button>`)}</div>`;
 export const Step = ({value,set,by = 1,min = 0,max = 999,fmt = x => x,label}) => html`<div class="step" role="group" aria-label=${label}><button aria-label=${'Less '+label} disabled=${value<=min} onClick=${() => set(Math.max(min,value-by))}>−</button><b aria-live="polite">${fmt(value)}</b><button aria-label=${'More '+label} disabled=${value>=max} onClick=${() => set(Math.min(max,value+by))}>+</button></div>`;
 export const Bar = ({v,of,label,kind = ''}) => html`<div class=${'meter '+kind} role="img" aria-label=${label}><i style=${`width:${Math.max(0,Math.min(100,of?v/of*100:0))}%`}></i></div>`;
 export const Num = ({id,value,set,label,unit,ph,dec = true}) => { const [t,setT] = useState(value??''); const ref = useRef();

@@ -7,7 +7,7 @@ import * as C from './calc.js';
 
 const API = 'https://health.googleapis.com/v4/users/me/dataTypes/', G = 'https://www.googleapis.com/auth/googlehealth.';
 const SCOPE = ['activity_and_fitness','health_metrics_and_measurements','sleep'].map(s => G+s+'.readonly').join(' ');
-const TK = 'repmap.token', ST = 'repmap.oauth';
+const TK = 'workfit.token', ST = 'workfit.oauth';
 const st = {busy:'',err:'',last:''};
 export const status = () => st;
 export const redirectUri = () => location.origin+location.pathname.replace(/index\.html$/,'');

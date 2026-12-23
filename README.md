@@ -1,4 +1,4 @@
-# Repmap
+# Workfit
 
 A workout log built around a body map. Log your sets and watch each muscle fill in as it reaches its weekly target. Football, padel and other sports share the same weekly calendar.
 

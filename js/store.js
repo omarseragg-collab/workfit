@@ -3,9 +3,9 @@ import {useState,useEffect} from '../vendor/preact-htm.js';
 import {TEMPLATES,THEMES} from './data.js';
 import {uid,today,placeGym} from './calc.js';
 
-const KEY = 'repmap.v1', q = new URLSearchParams(location.search);
+const KEY = 'workfit.v1', q = new URLSearchParams(location.search);
 const box = (kind,fn,fb) => { try { return fn(window[kind]); } catch { return fb; } };
-export const isDemo = !!window.REPMAP_DEMO || q.has('demo') || box('sessionStorage',s => s.getItem('repmap.demo'),null)==='1';
+export const isDemo = !!window.WORKFIT_DEMO || q.has('demo') || box('sessionStorage',s => s.getItem('workfit.demo'),null)==='1';
 const area = isDemo ? 'sessionStorage' : 'localStorage', key = isDemo ? KEY+'.demo' : KEY;
 
 export const blank = () => ({v:1,ready:false,since:today(),theme:'slate',mapDays:'roll',
@@ -43,13 +43,13 @@ export function useS() { const [,f] = useState(0); useEffect(() => { const g = (
 addEventListener('pagehide',flush); addEventListener('visibilitychange',() => document.hidden && flush());
 addEventListener('storage',e => { if (!isDemo && e.key===key && e.newValue && !timer) { try { S = normalise(JSON.parse(e.newValue)); poke(); } catch {} } });
 
-export function setup(S,{name,figure,unit,football,padel}) {
-  Object.assign(S.profile,{name,figure,unit}); S.goals.sport = Math.max(1,football.length+padel.length); S.ready = true; S.since = today();
+export function setup(S,{name,figure,unit,football,padel,level = 1,kg = null}) {
+  Object.assign(S.profile,{name,figure,unit}); S.goals.sport = Math.max(1,football.length+padel.length); S.goals.level = level; S.ready = true; S.since = today(); if (kg) addWeight(S,S.since,kg);
   const ids = {}; S.routines = TEMPLATES.slice(0,4).map(t => { const id = ids[t.k] = uid(); return {id,name:t.name,items:t.items.map(i => ({...i}))}; });
   S.plan = [...placeGym(football,padel).map(g => ({id:uid(),kind:'gym',ref:ids[g.k],wd:g.wd,since:S.since})),
     ...football.map(d => ({id:uid(),kind:'sport',ref:'football',wd:d,time:'19:00',mins:90,since:S.since})),
     ...padel.map(d => ({id:uid(),kind:'sport',ref:'padel',wd:d,time:'19:00',mins:90,since:S.since}))];
 }
 export function addWeight(S,date,kg,src) { S.weights = S.weights.filter(w => w.date!==date); S.weights.push({date,kg,...(src?{src}:{})}); S.weights.sort((a,b) => a.date.localeCompare(b.date)); }
-export const enterDemo = () => { box('sessionStorage',s => s.setItem('repmap.demo','1')); location.reload(); };
-export const leaveDemo = () => { box('sessionStorage',s => { s.removeItem('repmap.demo'); s.removeItem(KEY+'.demo'); }); location.href = location.pathname; };
+export const enterDemo = () => { box('sessionStorage',s => s.setItem('workfit.demo','1')); location.reload(); };
+export const leaveDemo = () => { box('sessionStorage',s => { s.removeItem('workfit.demo'); s.removeItem(KEY+'.demo'); }); location.href = location.pathname; };
