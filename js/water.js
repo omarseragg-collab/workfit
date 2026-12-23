@@ -11,6 +11,7 @@ let shown = 0; // where the water stood last time, so coming back to Home does n
 
 function glass(cv,start) {
   const c = cv.getContext('2d'), h = new Float32Array(N), v = new Float32Array(N), drops = [], bubbles = [];
+  const Q = getComputedStyle(cv).getPropertyValue('--water').trim().split(/\s+/); // the theme's water colours
   let level = shown, target = start/GLASSES, raf = 0, last = 0, t = 0, awake = 0, pourAt = -9, pourEnd = -9, shine = -9, party = false, away = false;
   const size = () => { const d = Math.min(devicePixelRatio||1,3)*cv.clientWidth/120; cv.width = 120*d; cv.height = 176*d; c.setTransform(d,0,0,d,0,0); };
   const wave = (i,back) => { const u = i/(N-1), calm = Math.min(1,Math.max(0,(awake-t)/2)), a = back?h[N-1-i]*.55:h[i]; return Math.max(-9,Math.min(9,a))+calm*(Math.sin(u*5+t*2.3)*.75+Math.sin(u*9-t*3.1)*.4); };
@@ -32,23 +33,23 @@ function glass(cv,start) {
   const grad = (x0,y0,x1,y1,...s) => { const g = c.createLinearGradient(x0,y0,x1,y1); s.forEach(([o,k]) => g.addColorStop(o,k)); return g; };
   function draw() {
     c.clearRect(0,0,120,176); const y = yOf(level), wet = level>.004, glow = Math.max(0,1-(t-shine)/1.6);
-    if (glow && shine>0) { c.save(); c.translate(CX,108); c.scale(1,1.12); const g = c.createRadialGradient(0,0,26,0,0,60); g.addColorStop(0,`rgba(130,195,255,${.75*glow})`); g.addColorStop(.6,`rgba(130,195,255,${.3*glow})`); g.addColorStop(1,'rgba(130,195,255,0)'); c.fillStyle = g; c.fillRect(-60,-60,120,120); c.restore(); }
+    if (glow && shine>0) { c.save(); c.translate(CX,108); c.scale(1,1.12); const g = c.createRadialGradient(0,0,26,0,0,60); g.addColorStop(0,Q[12]+'bf'); g.addColorStop(.6,Q[12]+'4d'); g.addColorStop(1,Q[12]+'00'); c.globalAlpha = glow; c.fillStyle = g; c.fillRect(-60,-60,120,120); c.restore(); }
     hull(); c.fillStyle = grad(CX-RT,0,CX+RT,0,[0,'#ffffff24'],[.2,'#ffffff0a'],[.75,'#ffffff08'],[1,'#ffffff1f']); c.fill();
     c.beginPath(); c.ellipse(CX,TOP,RT,6.6,0,Math.PI,2*Math.PI); c.strokeStyle = '#dcecff66'; c.lineWidth = 1; c.stroke();
     // the stream falls behind the front of the glass
     const head = Math.min(1,(t-pourAt)/.17), tail = Math.max(0,(t-pourEnd)/.17);
-    if (t>=pourAt && tail<1) { const a = lerp(-4,y+3,tail*tail), b = lerp(-4,y+3,head*head), s = k => Math.sin(k*.11-t*30)*.8, w = k => 3.6-1.3*(k+4)/(y+8); c.beginPath(); for (let k = a; k<=b; k += 3) c.lineTo(CX+s(k)-w(k),k); for (let k = b; k>=a; k -= 3) c.lineTo(CX+s(k+9)+w(k),k); c.closePath(); c.fillStyle = grad(CX-4,0,CX+4,0,[0,'#8fc6ff'],[.4,'#eef8ff'],[1,'#5f9df8']); c.fill(); }
+    if (t>=pourAt && tail<1) { const a = lerp(-4,y+3,tail*tail), b = lerp(-4,y+3,head*head), s = k => Math.sin(k*.11-t*30)*.8, w = k => 3.6-1.3*(k+4)/(y+8); c.beginPath(); for (let k = a; k<=b; k += 3) c.lineTo(CX+s(k)-w(k),k); for (let k = b; k>=a; k -= 3) c.lineTo(CX+s(k+9)+w(k),k); c.closePath(); c.fillStyle = grad(CX-4,0,CX+4,0,[0,Q[7]],[.4,Q[8]],[1,Q[9]]); c.fill(); }
     if (wet) {
       c.save(); hull(); c.clip();
       c.beginPath(); edge(false,false); c.lineTo(CX+rx(FLOOR)-1,FLOOR-3); c.quadraticCurveTo(CX+RB-2,FLOOR+3,CX,FLOOR+3.5); c.quadraticCurveTo(CX-RB+2,FLOOR+3,CX-rx(FLOOR)+1,FLOOR-3); c.closePath();
-      c.fillStyle = grad(CX-20,FULL,CX+20,FLOOR,[0,'#A9D4FC'],[.32,'#76ABF9'],[.7,'#4A86F2'],[1,'#2C62DB']); c.fill();
-      c.save(); c.clip(); const g = c.createRadialGradient(CX+7,FLOOR-4,2,CX+7,FLOOR-4,40); g.addColorStop(0,'#bfe6ff8c'); g.addColorStop(1,'#bfe6ff00'); c.fillStyle = g; c.fillRect(0,y-12,120,140);
+      c.fillStyle = grad(CX-20,FULL,CX+20,FLOOR,[0,Q[0]],[.32,Q[1]],[.7,Q[2]],[1,Q[3]]); c.fill();
+      c.save(); c.clip(); const g = c.createRadialGradient(CX+7,FLOOR-4,2,CX+7,FLOOR-4,40); g.addColorStop(0,Q[10]+'8c'); g.addColorStop(1,Q[10]+'00'); c.fillStyle = g; c.fillRect(0,y-12,120,140);
       c.fillStyle = grad(CX-RT,0,CX-RT+26,0,[0,'#ffffff00'],[.45,'#ffffff4d'],[1,'#ffffff00']); c.fillRect(CX-RT,y-12,26,140);
       for (const b of bubbles) { c.beginPath(); c.arc(b.x,b.y,b.r,0,7); c.fillStyle = '#ffffff59'; c.fill(); c.strokeStyle = '#ffffffb3'; c.lineWidth = .5; c.stroke(); } c.restore();
-      c.beginPath(); edge(true,false); edge(false,true); c.closePath(); c.fillStyle = grad(CX-RT,0,CX+RT,0,[0,'#CDE9FF'],[.5,'#A3D0FD'],[1,'#7DB2FA']); c.fill();
+      c.beginPath(); edge(true,false); edge(false,true); c.closePath(); c.fillStyle = grad(CX-RT,0,CX+RT,0,[0,Q[4]],[.5,Q[5]],[1,Q[6]]); c.fill();
       c.beginPath(); edge(false,false); c.strokeStyle = '#f4fbffcc'; c.lineWidth = 1.1; c.stroke(); c.restore();
     }
-    for (const d of drops) { c.beginPath(); c.arc(d.x,d.y,d.r,0,7); c.fillStyle = '#c9e6ff'; c.fill(); }
+    for (const d of drops) { c.beginPath(); c.arc(d.x,d.y,d.r,0,7); c.fillStyle = Q[11]; c.fill(); }
     hull(); c.strokeStyle = grad(0,TOP,0,BASE,[0,'#e8f3ffb3'],[.6,'#cfe3ff73'],[1,'#e8f3ffc2']); c.lineWidth = 1.5; c.lineJoin = 'round'; c.stroke();
     c.beginPath(); c.ellipse(CX,TOP,RT,6.6,0,0,Math.PI); c.strokeStyle = '#f4faffcc'; c.lineWidth = 1.4; c.stroke();
     c.beginPath(); c.moveTo(CX-RT+8,TOP+15); c.lineTo(CX-RB+4.5,BASE-22); c.strokeStyle = '#ffffff73'; c.lineWidth = 2.6; c.lineCap = 'round'; c.stroke(); c.beginPath(); c.moveTo(CX+RT-7,TOP+22); c.lineTo(CX+RT-9.6,TOP+48); c.strokeStyle = '#ffffff4d'; c.lineWidth = 1.7; c.stroke();

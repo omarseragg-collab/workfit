@@ -2,12 +2,13 @@ import {html,render,useState,useEffect,Icon,Overlays,Toast,open,toast} from './u
 import {get,mut,useS,isDemo,leaveDemo,replace,wipe,onSaveError} from './store.js';
 import {Home,Week,Progress,Me} from './screens.js';
 import {SignUp} from './signup.js';
+import {THEMES} from './data.js';
 import {Plus,showLogger,Elapsed,Rest} from './log.js';
 import {NavIcon,Plus as PlusIcon} from './navicons.js';
 import * as F from './fitbit.js';
 
 const TABS = {home:['Home',Home],week:['Week',Week],progress:['Progress',Progress],me:['Me',Me]};
-const paint = t => { const r = document.documentElement; if (r.dataset.theme===t) return; r.dataset.theme = t; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t==='forest'?'#0E2219':'#132030'; };
+const paint = t => { const r = document.documentElement; if (r.dataset.theme===t) return; r.dataset.theme = t; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = THEMES[t].bar; };
 
 const preview = !!window.WORKFIT_DEMO;
 
