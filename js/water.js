@@ -73,6 +73,6 @@ export function Water() {
   useEffect(() => { g.current.to(n); },[n]);
   const add = d => { const x = Math.max(0,Math.min(GLASSES,n+d)); if (x===n) return d>0 && g.current.poke(.5); if (navigator.vibrate) navigator.vibrate(x===GLASSES?[14,60,24]:8); mut(S => { S.water[t] = x; }); };
   return html`<section class="card water" aria-label="Water today"><canvas ref=${cv} aria-hidden="true" onClick=${e => g.current.poke(e.offsetX/e.currentTarget.clientWidth)}/>
-    <div class="wt"><h2>Water</h2><p class="wn" aria-live="polite"><b key=${n}>${n}</b><span> of ${GLASSES} glasses</span></p><p class="note">${full?'Target reached.':n?`${GLASSES-n} more to fill it.`:'Your glass is empty.'}</p>
+    <div class="wt"><p class="wn" aria-live="polite"><b key=${n}>${n}</b><span> of ${GLASSES} glasses</span></p><p class="note">${full?'Target reached.':n?`${GLASSES-n} more to fill it.`:'Your glass is empty.'}</p>
       <div class="wb"><button class="dec" aria-label="Remove a glass" disabled=${!n} onClick=${() => add(-1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12H18"/></svg></button><button class="orb" aria-label="Add a glass" aria-disabled=${full} onClick=${() => add(1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.500V18.500M5.500 12H18.500"/></svg></button></div></div></section>`;
 }
