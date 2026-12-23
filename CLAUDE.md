@@ -8,6 +8,7 @@ Installable web app with no build step and no server: a workout log built around
 - The menu sits on the side at every size: a slim rail on phones and tablets, a wide menu from 1000px. Its icons are live and draw the owner's own data (`js/navicons.js`). The owner chose the shapes: a bat for Home, a lifter for Me and a plain rounded plus for Log. All of them use the theme's blues or greens, never plain grey. Other icons are two-tone.
 - The app is called Workfit. Its icon is the owner's three-piece blue mark, kept in `js/logo.js`; `node tools/make-icons.cjs` redraws the icon files from it. The first screen is the sign-up (`js/signup.js`): three questions, one at a time, no cards and nothing bulky, weight in kg only and no body figure choice. Each answer locks one piece of the logo into place over a moving faceted background (`js/facets.js`). It makes a profile on the device: no email, no password, no server. There is no log out; the owner asked for it to be removed.
 - Football, padel and other sports live in the weekly calendar and totals. They never colour the body map. No match results, scores or win/loss records.
+- Home has a water glass (`js/water.js`): plus and minus, eight presses fill it, empty again each day.
 - Hosted on GitHub Pages from `main`, root folder. Training data stays in the browser.
 - The repository is public: keep names, emails and other personal details out of code, commits and docs.
 
@@ -19,4 +20,4 @@ Installable web app with no build step and no server: a workout log built around
 - Run locally with `python3 -m http.server`, then add `?demo` for sample data.
 
 ## Status
-- Not yet done: first deploy to GitHub Pages, first real Fitbit sync (tested only against a mock of the Google Health API), a check on a real phone.
+- Live on GitHub Pages. Not yet done: first real Fitbit sync (tested only against a mock of the Google Health API), a check on a real phone.

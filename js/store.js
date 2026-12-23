@@ -10,7 +10,7 @@ const area = isDemo ? 'sessionStorage' : 'localStorage', key = isDemo ? KEY+'.de
 
 export const blank = () => ({v:1,ready:false,since:today(),theme:'slate',mapDays:'roll',
   profile:{name:'',figure:'m',unit:'kg',height:null,restOn:true,sound:true},
-  goals:{level:1,gym:4,sport:2,steps:8000,weight:null,lifts:[]},targets:{},custom:[],routines:[],plan:[],workouts:[],activities:[],weights:[],
+  goals:{level:1,gym:4,sport:2,steps:8000,weight:null,lifts:[]},targets:{},custom:[],routines:[],plan:[],workouts:[],activities:[],weights:[],water:{},
   active:null,fit:{clientId:'',last:0,full:0,days:{},gone:[]}});
 
 const arr = v => Array.isArray(v) ? v : [], obj = v => v && typeof v==='object' && !Array.isArray(v) ? v : {};
@@ -26,6 +26,7 @@ export function normalise(x) {
   o.workouts = arr(x.workouts).filter(w => w && w.id && DATE.test(w.date)).map(w => ({...w,items:items(w.items)})).sort((a,c) => a.date.localeCompare(c.date) || a.start-c.start);
   o.activities = arr(x.activities).filter(a => a && a.id && DATE.test(a.date));
   o.weights = arr(x.weights).filter(w => w && DATE.test(w.date) && w.kg>0).sort((a,c) => a.date.localeCompare(c.date));
+  o.water = Object.fromEntries(Object.entries(obj(x.water)).filter(([d,n]) => DATE.test(d) && n>0).map(([d,n]) => [d,Math.min(8,Math.round(n))]));
   o.active = x.active && arr(x.active.items) ? {...x.active,items:items(x.active.items)} : null;
   return o;
 }

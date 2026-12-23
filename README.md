@@ -2,7 +2,7 @@
 
 A workout log built around a body map. Log your sets and watch each muscle fill in as it reaches its weekly target. Football, padel and other sports share the same weekly calendar.
 
-- **Home**: front and back body map, what is next, the muscles that need work, and your week. Type a line such as `padel 90 min` or `bench 3x8 at 60` to log it. A missed gym day can be moved to today.
+- **Home**: front and back body map, what is next, the muscles that need work, and your week. Type a line such as `padel 90 min` or `bench 3x8 at 60` to log it. A missed gym day can be moved to today. A glass of water fills as you count eight glasses a day.
 - **Week**: gym routines and sports in one calendar. Move, skip or repeat any session. Shows whether the full plan covers every muscle.
 - **Workout**: last session's numbers are filled in, with a suggested next step, a rest timer and record alerts.
 - **Progress**: training time, strength, muscle balance, body weight and Fitbit trends.

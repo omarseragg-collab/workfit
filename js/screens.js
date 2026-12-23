@@ -5,6 +5,7 @@ import {MUSCLES,MIDS,LEVELS,SPORTS,DAYS,THEMES,TEMPLATES,KIT} from './data.js';
 import {Columns,Line,DayGrid,Legend} from './charts.js';
 import {begin,Activity,Weigh,WorkoutView,Picker,ExHistory} from './log.js';
 import {parse,apply} from './quick.js';
+import {Water} from './water.js';
 import * as F from './fitbit.js';
 import * as C from './calc.js';
 const plural = (n,a,b = a+'s') => n+' '+(n===1?a:b);
@@ -22,7 +23,7 @@ export function Home({go}) {
     <section class="card hero"><${Strip} go=${go}/><${Next}/>
       <${BodyMap} figure=${S.profile.figure} bands=${C.bands(S,cov)} sel=${sel} pick=${pick} say=${m => `${C.num(cov[m]||0)} of ${C.target(S,m)} sets`} label="Muscle coverage. Tap a muscle for details."/>
       <div class="under"><${Seg} label="Period" value=${roll?'roll':'week'} set=${k => mut(S => { S.mapDays = k; })} options=${[['roll','Last 7 days'],['week','This week']]}/><${Scale}/></div></section>
-    <div class="side"><${Missed}/><${Quick}/><${Today}/><${Goals7}/>
+    <div class="side"><${Missed}/><${Water}/><${Quick}/><${Today}/><${Goals7}/>
       ${!none && gaps.length>0 && html`<section class="card"><h2>Needs work next</h2><ul class="gaps">${gaps.slice(0,4).map(g => html`<li key=${g.m}><button onClick=${() => pick(g.m)}><span>${nm(g.m)}<small>${plural(Math.ceil(g.left),'set')} to go</small></span><${Bar} v=${cov[g.m]||0} of=${C.target(S,g.m)} label=${`${C.num(cov[g.m]||0)} of ${C.target(S,g.m)} sets`}/></button></li>`)}</ul></section>`}
       <${FitTiles} go=${go}/></div></div>`;
 }
