@@ -116,7 +116,7 @@ export function Picker({muscle,one,done}) {
   return html`<div class="pick"><label class="search" for="exq"><${Icon} n="search"/><input id="exq" type="search" placeholder="Search exercises" aria-label="Search exercises" value=${q} onInput=${e => setQ(e.target.value)}/></label>
     ${!t && html`<${BodyMap} figure=${S.profile.figure} bands=${C.bands(S,cov)} sel=${m} pick=${x => setM(m===x?null:x)} say=${x => `${C.num(cov[x]||0)} of ${C.target(S,x)} sets this week`} mini label="Tap a muscle to filter"/>`}
     <div class="filt"><b>${m ? MUSCLES[m].n : t ? 'Results' : 'All exercises'}</b>${m ? html`<button class="link" onClick=${() => setM(null)}>Show all</button>` : !t && html`<small>Tap a muscle to filter</small>`}</div>
-    <ul class="exlist">${list.map(e => html`<li key=${e.id}><button aria-pressed=${sel.includes(e.id)} onClick=${() => tap(e.id)}><span><b>${e.name}</b><small>${KIT[e.kit]}, ${e.p.map(x => (MUSCLES[x].s||MUSCLES[x].n).toLowerCase()).join(' and ')||'custom'}</small></span><i class="ck"><${Icon} n=${sel.includes(e.id)?'check':'plus'} s="20"/></i></button></li>`)}</ul>
+    <ul class="exlist">${list.map(e => html`<li key=${e.id}><button aria-pressed=${sel.includes(e.id)} onClick=${() => tap(e.id)}><span><b>${e.name}</b><small>${KIT[e.kit]}, ${e.p.map(x => (MUSCLES[x].s||MUSCLES[x].n).toLowerCase()).join(' and ')||'custom'}</small></span><i class="ck"><${Icon} n=${sel.includes(e.id)?'check':'plus'}/></i></button></li>`)}</ul>
     <button class="btn quiet wide" onClick=${() => open(NewExercise,{title:'New exercise',name:q,made:id => tap(id)})}>${list.length?'Create your own exercise':`Create "${q||'new exercise'}"`}</button>
     ${sel.length>0 && html`<div class="stick"><button class="btn wide" onClick=${() => { close(); done(sel); }}>Add ${sel.length} ${sel.length===1?'exercise':'exercises'}</button></div>`}</div>`;
 }
@@ -157,12 +157,11 @@ export function WorkoutView({id}) {
 }
 
 export function Activity({act,date,sport,mins}) {
-  const S = get(), [f,set] = useState(() => act ? {...act} : {sport:sport||'football',date:date||C.today(),mins:mins||SPORTS[sport||'football'].mins,level:1,result:'',score:'',note:''}), up = o => set(x => ({...x,...o})), sp = SPORTS[f.sport], kcal = C.burn(S,{...f,kcal:f.src?f.kcal:null});
-  const save = () => { const a = {...f,id:f.id||C.uid(),result:sp.vs?f.result:'',score:sp.vs?f.score:''}; mut(S => { S.activities = S.activities.filter(x => x.id!==a.id); S.activities.push(a); S.activities.sort((x,y) => x.date.localeCompare(y.date)); }); close(); if (!act) toast(`${sp.n} logged.`); };
-  return html`<div class="sports" role="group" aria-label="Activity">${Object.entries(SPORTS).map(([k,s]) => html`<button key=${k} aria-pressed=${f.sport===k} onClick=${() => up({sport:k,...(act?{}:{mins:s.mins})})}><${Icon} n=${k} s="28"/><span>${s.n}</span></button>`)}</div>
+  const S = get(), [f,set] = useState(() => act ? {...act} : {sport:sport||'football',date:date||C.today(),mins:mins||SPORTS[sport||'football'].mins,level:1,note:''}), up = o => set(x => ({...x,...o})), sp = SPORTS[f.sport], kcal = C.burn(S,{...f,kcal:f.src?f.kcal:null});
+  const save = () => { const a = {...f,id:f.id||C.uid()}; mut(S => { S.activities = S.activities.filter(x => x.id!==a.id); S.activities.push(a); S.activities.sort((x,y) => x.date.localeCompare(y.date)); }); close(); if (!act) toast(`${sp.n} logged.`); };
+  return html`<div class="sports" role="group" aria-label="Activity">${Object.entries(SPORTS).map(([k,s]) => html`<button key=${k} aria-pressed=${f.sport===k} onClick=${() => up({sport:k,...(act?{}:{mins:s.mins})})}><${Icon} n=${k}/><span>${s.n}</span></button>`)}</div>
     <div class="pair"><label class="field" for="acdate"><span>Day</span><input id="acdate" type="date" max=${C.today()} value=${f.date} onInput=${e => e.target.value && up({date:e.target.value})}/></label><div class="field"><span>Duration</span><${Step} label="minutes" value=${f.mins} by=${5} min=${5} max=${600} fmt=${C.dur} set=${mins => up({mins})}/></div></div>
     <div class="field"><span>Effort</span><${Seg} label="Effort" value=${f.level} set=${level => up({level})} options=${EFFORT.map((n,i) => [i,n])}/></div>
-    ${sp.vs && html`<div class="pair"><div class="field"><span>Result</span><${Seg} label="Result" value=${f.result} set=${r => up({result:f.result===r?'':r})} options=${[['W','Won'],['D','Drew'],['L','Lost']]}/></div><label class="field" for="acscore"><span>Score</span><input id="acscore" maxlength="24" placeholder=${f.sport==='padel'?'6-4, 6-3':'3-1'} value=${f.score} onInput=${e => up({score:e.target.value})}/></label></div>`}
     <label class="field" for="acnote"><span>Note</span><input id="acnote" maxlength="200" placeholder="Optional" value=${f.note||''} onInput=${e => up({note:e.target.value})}/></label>
     <p class="note">${kcal ? `${f.src && f.kcal ? '' : 'About '}${kcal} kcal${f.src && f.kcal ? ' from your Fitbit' : ', estimated from your weight and effort'}.` : 'Add your body weight in your profile to see an energy estimate.'}</p>
     <button class="btn wide" onClick=${save}>${act?'Save changes':'Log '+sp.n.toLowerCase()}</button>
@@ -178,6 +177,6 @@ export function Plus() {
   const go = fn => () => { close(); fn(); };
   return html`<div class="menu big">${S.active ? html`<button class="main" onClick=${go(showLogger)}><${Icon} n="bar"/><span><b>Back to ${S.active.name}</b><small>Workout in progress</small></span></button>` : html`${r && html`<button class="main" onClick=${go(() => begin(r))}><${Icon} n="bar"/><span><b>Start ${r.name}</b><small>Planned for today, about ${C.estMins(S,r.items)} min</small></span></button>`}
       <button onClick=${go(() => begin(null))}><${Icon} n="plus"/><span><b>Freestyle workout</b><small>Pick exercises as you go</small></span></button>`}
-    <button onClick=${() => swap(Activity,{title:'Log an activity',tall:true})}><${Icon} n="football"/><span><b>Log football, padel or another sport</b><small>Matches, runs, swims and more</small></span></button>
+    <button onClick=${() => swap(Activity,{title:'Log an activity',tall:true})}><${Icon} n="football"/><span><b>Log football, padel or another sport</b><small>Any sport, run or swim</small></span></button>
     <button onClick=${() => swap(Weigh,{title:'Log body weight'})}><${Icon} n="scale"/><span><b>Log body weight</b><small>${C.curWeight(S) ? 'Last '+C.wt(S,C.curWeight(S))+' '+S.profile.unit : 'Used for energy estimates and your trend'}</small></span></button></div>`;
 }

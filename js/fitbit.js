@@ -76,6 +76,6 @@ export function importEx(list) {
     const sport = TYPE[x.exerciseType]; if (!sport || S.fit.gone.includes(ext)) return;
     const old = S.activities.find(a => a.ext===ext) || S.activities.find(a => !a.ext && a.date===date && a.sport===sport); if (old) { Object.assign(old,info,{ext}); return; }
     if (mins<(sport==='walking'?30:15)) return; const push = info.azm ? info.azm/mins : .8;
-    S.activities.push({id:C.uid(),ext,src:'fitbit',date,sport,mins,level:push>1.2?2:push<.35?0:1,result:'',score:'',note:'',...info}); added++; }); S.activities.sort((a,b) => a.date.localeCompare(b.date)); });
+    S.activities.push({id:C.uid(),ext,src:'fitbit',date,sport,mins,level:push>1.2?2:push<.35?0:1,note:'',...info}); added++; }); S.activities.sort((a,b) => a.date.localeCompare(b.date)); });
   return added;
 }

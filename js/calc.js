@@ -77,14 +77,15 @@ export function planFor(S,date) {
 export function dayOf(S,date) {
   const w = S.workouts.filter(x => x.date===date), a = S.activities.filter(x => x.date===date), usedW = new Set(), usedA = new Set();
   const plan = planFor(S,date);
-  const match = (exact) => plan.forEach(p => { if (p._d) return; const hit = p.kind==='gym' ? w.find(x => !usedW.has(x.id) && (!exact || x.routine===p.ref)) : a.find(x => !usedA.has(x.id) && x.sport===p.ref);
+  const match = (exact) => plan.forEach(p => { if (p._d) return; const hit = p.kind==='gym' ? w.find(x => !usedW.has(x.id) && (exact ? x.routine===p.ref : !x.quick)) : a.find(x => !usedA.has(x.id) && x.sport===p.ref);
     if (hit) { (p.kind==='gym'?usedW:usedA).add(hit.id); p._d = hit; } });
   plan.forEach(p => delete p._d); match(true); match(false);
   const rows = plan.map(p => { const done = p._d; delete p._d; return {p,done,kind:p.kind}; });
   return {rows, extra:[...w.filter(x => !usedW.has(x.id)).map(done => ({done,kind:'gym'})),...a.filter(x => !usedA.has(x.id)).map(done => ({done,kind:'sport'}))]};
 }
+export const sessions = (S,from,to) => inRange(S.workouts,from,to).filter(w => !w.quick).length;
 export function streak(S) {
-  const t = monday(today()), n = m => inRange(S.workouts,m,add(m,6)).length, goal = Math.max(1,S.goals.gym);
+  const t = monday(today()), n = m => sessions(S,m,add(m,6)), goal = Math.max(1,S.goals.gym);
   let k = n(t)>=goal ? 1 : 0, m = add(t,-7); while (n(m)>=goal) { k++; m = add(m,-7); } return k;
 }
 // Picks gym days around your matches: avoid match days, keep leg days off the day before football, space repeats out.

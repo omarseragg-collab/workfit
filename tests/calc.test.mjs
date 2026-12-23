@@ -1,4 +1,4 @@
-// Run with: node --test tests/
+// Run with: node --test tests/*.mjs
 import test from 'node:test';import assert from 'node:assert/strict';
 import * as C from '../js/calc.js';import {LIB,MUSCLES,TEMPLATES} from '../js/data.js';
 const S=(o={})=>({profile:{unit:'kg'},goals:{level:1,gym:4},targets:{},custom:[],routines:[],plan:[],workouts:[],activities:[],weights:[],...o});

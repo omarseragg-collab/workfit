@@ -129,15 +129,15 @@ export const TEMPLATES = [
 
 // met: easy / steady / hard. Activity energy values are rounded estimates, so the app labels them "about".
 export const SPORTS = {
-  football:{n:'Football',met:[5,7,9.5],vs:1,mins:90,g:['SOCCER','FUTSAL']},
-  padel:{n:'Padel',met:[4.5,6,8],vs:1,mins:90,g:['PADEL','PLATFORM_TENNIS']},
+  football:{n:'Football',met:[5,7,9.5],mins:90,g:['SOCCER','FUTSAL']},
+  padel:{n:'Padel',met:[4.5,6,8],mins:90,g:['PADEL','PLATFORM_TENNIS']},
   running:{n:'Running',met:[7,9.5,12],mins:30,g:['RUNNING','TREADMILL','TRACK_RUN','TRAIL_RUN','INCLINE_RUN','ULTRA_RUNNING']},
   walking:{n:'Walking',met:[2.8,3.5,4.8],mins:40,g:['WALKING','POWER_WALKING','NORDIC_WALKING','TREADMILL_WALK','INCLINE_WALK','HIKING']},
   cycling:{n:'Cycling',met:[5,7,10],mins:45,g:['BIKING','OUTDOOR_BIKE','STATIONARY_BIKE','SPINNING','MOUNTAIN_BIKE','GRAVEL_BIKING']},
   swimming:{n:'Swimming',met:[5,7,9.5],mins:40,g:['SWIMMING','SWIMMING_POOL','SWIMMING_OPEN_WATER']},
-  basketball:{n:'Basketball',met:[5,6.5,8],vs:1,mins:60,g:['BASKETBALL']},
-  tennis:{n:'Tennis',met:[5,7,8],vs:1,mins:60,g:['TENNIS','SQUASH','BADMINTON','TABLE_TENNIS','PICKLEBALL']},
-  volleyball:{n:'Volleyball',met:[3,4,7],vs:1,mins:60,g:['VOLLEYBALL','VOLLEYBALL_BEACH']},
+  basketball:{n:'Basketball',met:[5,6.5,8],mins:60,g:['BASKETBALL']},
+  tennis:{n:'Tennis',met:[5,7,8],mins:60,g:['TENNIS','SQUASH','BADMINTON','TABLE_TENNIS','PICKLEBALL']},
+  volleyball:{n:'Volleyball',met:[3,4,7],mins:60,g:['VOLLEYBALL','VOLLEYBALL_BEACH']},
   boxing:{n:'Boxing',met:[5.5,7.8,10],mins:45,g:['BOXING','KICKBOXING','RUMBLE_BOXING','TITLE_BOXING_CLUB','MUAY_THAI']},
   yoga:{n:'Yoga and mobility',met:[2,2.5,4],mins:30,g:['YOGA','YOGA_VINYASA','YOGA_HATHA','YOGA_POWER','PILATES','STRETCHING','MOBILITY_TRAINING']},
   other:{n:'Other activity',met:[3,5,7.5],mins:45,g:['WORKOUT','HIIT','ROWING','ROWING_MACHINE','ELLIPTICAL','CIRCUIT_TRAINING','INTERVAL_WORKOUT']},
@@ -145,10 +145,5 @@ export const SPORTS = {
 export const LIFTING = ['STRENGTH_TRAINING','WEIGHTS','WEIGHTLIFTING','WEIGHT_MACHINES','FREE_WEIGHTS','FUNCTIONAL_STRENGTH_TRAINING','OLYMPIC_WEIGHTLIFTING','BODY_WEIGHT'];
 export const EFFORT = ['Easy','Steady','Hard'];
 
-export const THEMES = {
-  slate:{n:'Dark slate',c:['#1C2632','#3D8BFF','#8FD3FF']}, light:{n:'Light slate',c:['#E3E9F0','#1666F0','#2B3A4C']},
-  auto:{n:'Match phone',c:['#1C2632','#3D8BFF','#E3E9F0']}, ember:{n:'Ember',c:['#1B1614','#FF5A3C','#FFB59E']},
-  court:{n:'Court',c:['#FFFFFF','#1F3DFF','#DDF247']}, forest:{n:'Forest',c:['#10231C','#A8E05F','#F3E9D2']},
-  berry:{n:'Berry',c:['#FFE9EC','#D6225B','#4A1238']},
-};
+export const THEMES = {slate:{n:'Dark slate',c:['#101B28','#2C5C98','#8FD3FF']},forest:{n:'Forest',c:['#0B1C15','#23604A','#B9F06D']}};
 export const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];

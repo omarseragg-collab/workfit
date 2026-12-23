@@ -1,0 +1,13 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {parse,apply} from '../js/quick.js';import * as C from '../js/calc.js';
+const S=(o={})=>({profile:{unit:'kg'},goals:{level:1,gym:4},targets:{},custom:[],routines:[],plan:[],workouts:[],activities:[],weights:[],active:null,...o});
+const sets=p=>p&&p.sets.map(s=>[Math.round(s.w*100)/100,s.r]),yest=C.add(C.today(),-1);
+test('lifts in the ways people type them',()=>{const s=S();
+  for(const [t,ex,want] of [['bench 60x8, 60x7','bench',[[60,8],[60,7]]],['bench 3x8 at 60','bench',[[60,8],[60,8],[60,8]]],['Bench press 3x8 60kg','bench',[[60,8],[60,8],[60,8]]],['squat 100kg 3x5','squat',[[100,5],[100,5],[100,5]]],['bench 60x8x3','bench',[[60,8],[60,8],[60,8]]],['deadlift 140 x 5','deadlift',[[140,5]]],['bench 62,5x8','bench',[[62.5,8]]]]){const p=parse(s,t);assert(p&&p.kind==='sets',t);assert.equal(p.ex,ex,t);assert.deepEqual(sets(p),want,t);}});
+test('sports with minutes, hours, effort and day',()=>{const s=S(),g=t=>{const p=parse(s,t);return p&&[p.sport,p.mins,p.level,p.date===yest]};
+  assert.deepEqual(g('padel 90 min'),['padel',90,1,false]);assert.deepEqual(g('played football 1.5 hours hard yesterday'),['football',90,2,true]);assert.deepEqual(g('easy run 5k 30 min'),['running',30,0,false]);assert.deepEqual(g('football'),['football',90,1,false]);assert.deepEqual(g('padel 1h 15m'),['padel',75,1,false]);});
+test('body weight in either unit',()=>{assert.equal(parse(S(),'weight 78.5').kg,78.5);assert.equal(Math.round(parse(S(),'I weigh 170 lb').kg),77);assert.equal(Math.round(parse(S({profile:{unit:'lb'}}),'weight 170').kg),77);assert.equal(parse(S(),'weight 7'),null);});
+test('nonsense and half-typed lines log nothing',()=>{for(const t of ['','hello','60x8','bench','bench press','asdf 3x8 at 60','weight','bench 0x0'])assert.equal(parse(S(),t),null,t);});
+test('quick sets gather in one quick log and never tick off the plan or the weekly goal',()=>{const t=C.today(),s=S({plan:[{id:'1',kind:'gym',ref:'r1',wd:C.wd(t)}],routines:[{id:'r1',name:'A',items:[]}]});apply(s,parse(s,'bench 60x8'));apply(s,parse(s,'squat 100kg 3x5'));
+  assert.equal(s.workouts.length,1);assert.equal(s.workouts[0].items.length,2);assert.equal(C.sessions(s,t,t),0);assert.equal(C.dayOf(s,t).rows[0].done,undefined);assert.equal(C.tally(s,s.workouts[0].items).chest,1);});
+test('quick sets join the open workout and fill its empty sets first',()=>{const s=S({active:{id:'a',items:[{k:'1',ex:'bench',sets:[{w:60,r:8,done:true},{w:null,r:null,done:false},{w:null,r:null,done:false}]}]}});apply(s,parse(s,'bench 60x7'));assert.deepEqual(s.active.items[0].sets.map(x=>x.done),[true,true,false]);assert.equal(s.workouts.length,0);});

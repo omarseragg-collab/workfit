@@ -1,15 +1,13 @@
 import {html,render,useState,useEffect,Icon,Overlays,Toast,open,Seg,BodyMap,toast} from './ui.js';
-import {get,mut,useS,setup,isDemo,leaveDemo,enterDemo,replace,onSaveError,poke} from './store.js';
-import {DAYS,THEMES} from './data.js';
+import {get,mut,useS,setup,isDemo,leaveDemo,enterDemo,replace,onSaveError} from './store.js';
+import {DAYS} from './data.js';
 import {Home,Week,Progress,Me} from './screens.js';
 import {Plus,showLogger,Elapsed,Rest} from './log.js';
 import {placeGym} from './calc.js';
 import * as F from './fitbit.js';
 
 const TABS = {home:['Home','body',Home],week:['Week','week',Week],progress:['Progress','chart',Progress],me:['Me','me',Me]};
-const dark = matchMedia('(prefers-color-scheme:dark)');
-const paint = t => { const k = t==='auto' ? (dark.matches?'slate':'light') : THEMES[t] ? t : 'slate', r = document.documentElement; if (r.dataset.theme===k) return; r.dataset.theme = k; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(r).getPropertyValue('--bg').trim(); };
-dark.addEventListener('change',poke);
+const paint = t => { const r = document.documentElement; if (r.dataset.theme===t) return; r.dataset.theme = t; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t==='forest'?'#0E2219':'#132030'; };
 
 function Welcome() {
   const [f,set] = useState({name:'',figure:'m',unit:'kg',football:[],padel:[]}), [step,go] = useState(0), up = o => set(x => ({...x,...o})), tog = (k,i) => up({[k]:f[k].includes(i)?f[k].filter(x => x!==i):[...f[k],i]});
@@ -33,7 +31,7 @@ function App() {
   return html`${isDemo && html`<div class="demo"><span>Sample data</span>${!window.REPMAP_DEMO && html`<button onClick=${leaveDemo}>Leave</button>`}</div>`}
     <main class="page" key=${tab}><${Tab} go=${go}/></main>
     ${S.active && html`<div class="dock"><button onClick=${showLogger}><${Icon} n="bar"/><b>${S.active.name}</b><${Elapsed} from=${S.active.start}/><span class="res">Resume</span></button><${Rest}/></div>`}
-    <nav class="tabs" aria-label="Main">${btn('home')}${btn('week')}<button class="plus" aria-label="Log something" onClick=${() => open(Plus,{title:'Log'})}><${Icon} n="plus" s="28"/></button>${btn('progress')}${btn('me')}</nav><${Overlays}/><${Toast}/>`;
+    <nav class="tabs" aria-label="Main"><div class="brand" aria-hidden="true"><img src="icons/icon.svg" alt="" width="34" height="34"/><b>Repmap</b></div>${btn('home')}${btn('week')}<button class="plus" aria-label="Log something" onClick=${() => open(Plus,{title:'Log'})}><${Icon} n="plus"/><span>Log</span></button>${btn('progress')}${btn('me')}</nav><${Overlays}/><${Toast}/>`;
 }
 if (isDemo && !get().ready) { const {sample} = await import('./demo.js'); replace(sample()); }
 if (!isDemo) onSaveError(() => toast('Could not save. This browser is out of space or blocks storage.'));

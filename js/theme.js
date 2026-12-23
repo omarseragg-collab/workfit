@@ -1,2 +1,2 @@
 // Runs before first paint so the right colours show at once.
-(function () { try { var s = JSON.parse(localStorage.getItem('repmap.v1')||'{}'), t = s.theme||'slate'; if (t==='auto') t = matchMedia('(prefers-color-scheme:dark)').matches?'slate':'light'; document.documentElement.dataset.theme = t; } catch (e) { document.documentElement.dataset.theme = 'slate'; } })();
+(function () { try { var t = JSON.parse(localStorage.getItem('repmap.v1')||'{}').theme; document.documentElement.dataset.theme = t==='forest'?'forest':'slate'; } catch (e) { document.documentElement.dataset.theme = 'slate'; } })();

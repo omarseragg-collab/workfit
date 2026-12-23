@@ -2,7 +2,7 @@
 
 - Body artwork in `js/body.js` and the icons: react-native-body-highlighter, MIT.
 - `vendor/preact-htm.js`: Preact (MIT) and htm (Apache 2.0), standalone build from htm 3.1.1.
-- `fonts/archivo.woff2`: Archivo, SIL Open Font License 1.1.
+- `fonts/outfit.woff2`: Outfit, SIL Open Font License 1.1.
 
 ## react-native-body-highlighter
 
@@ -237,9 +237,9 @@ SOFTWARE.
 
 The MIT License (MIT). Copyright (c) 2015-present Jason Miller. Same terms as the MIT text above.
 
-## Archivo
+## Outfit
 
-Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo) Archivo-Italic[wdth,wght].ttf: Copyright 2020 The Archivo Project Authors (https://github.com/Omnibus-Type/Archivo)
+Copyright 2021 The Outfit Project Authors (https://github.com/Outfitio/Outfit-Fonts)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

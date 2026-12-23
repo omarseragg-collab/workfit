@@ -1,6 +1,6 @@
 // One plain object holds everything. It lives in this browser only.
 import {useState,useEffect} from '../vendor/preact-htm.js';
-import {TEMPLATES} from './data.js';
+import {TEMPLATES,THEMES} from './data.js';
 import {uid,today,placeGym} from './calc.js';
 
 const KEY = 'repmap.v1', q = new URLSearchParams(location.search);
@@ -18,7 +18,7 @@ const DATE = /^\d{4}-\d\d-\d\d$/;
 export function normalise(x) {
   const b = blank(); x = obj(x);
   const o = {...b,...x,profile:{...b.profile,...obj(x.profile)},goals:{...b.goals,...obj(x.goals)},targets:obj(x.targets),fit:{...b.fit,...obj(x.fit)}};
-  o.fit.days = obj(o.fit.days); o.fit.gone = arr(o.fit.gone); o.goals.lifts = arr(o.goals.lifts);
+  if (!THEMES[o.theme]) o.theme = 'slate'; o.fit.days = obj(o.fit.days); o.fit.gone = arr(o.fit.gone); o.goals.lifts = arr(o.goals.lifts);
   o.custom = arr(x.custom).filter(e => e && e.id && e.name).map(e => ({rest:90,lo:8,hi:12,mode:'',kit:'bw',...e,p:arr(e.p),s:arr(e.s)}));
   o.routines = arr(x.routines).filter(r => r && r.id).map(r => ({...r,items:arr(r.items)}));
   o.plan = arr(x.plan).filter(p => p && p.id && p.kind);

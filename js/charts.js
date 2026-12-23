@@ -25,7 +25,7 @@ export const Legend = ({keys}) => html`<div class="legend">${keys.map(k => html`
 
 // data: [{x:number, v, tip}]
 export function Line({data,color = 'var(--g)',fmt = x => x,axis = fmt,H = 180,goal,title,plain}) {
-  const [r,w] = useWidth(), L = 40, R = 14, B = 22, T = 18, vs = data.map(d => d.v).concat(goal?[goal.v]:[]), t = range(Math.min(...vs),Math.max(...vs)), lo = t[0], hi = t[t.length-1], x0 = data[0].x, x1 = data[data.length-1].x;
+  const [r,w] = useWidth(), L = 40, R = 14, B = 22, T = 28, vs = data.map(d => d.v).concat(goal?[goal.v]:[]), t = range(Math.min(...vs),Math.max(...vs)), lo = t[0], hi = t[t.length-1], x0 = data[0].x, x1 = data[data.length-1].x;
   const X = v => data.length<2 ? (L+w-R)/2 : L+(w-L-R)*(v-x0)/((x1-x0)||1), y = v => T+(H-T-B)*(1-(v-lo)/((hi-lo)||1)), pts = data.map(d => [X(d.x),y(d.v)]), z = pts[pts.length-1];
   const [i,on] = useHover(data.length,px => pts.reduce((b,p,k) => Math.abs(p[0]-px)<Math.abs(pts[b][0]-px)?k:b,0)), path = pts.map((p,k) => (k?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
   return html`<div class="chart" ref=${r}>${w>0 && html`<svg width=${w} height=${H} tabindex="0" role="img" aria-label=${title+'. Use the arrow keys to read each value.'} ...${on}>
