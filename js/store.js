@@ -8,7 +8,7 @@ const box = (kind,fn,fb) => { try { return fn(window[kind]); } catch { return fb
 export const isDemo = !!window.REPMAP_DEMO || q.has('demo') || box('sessionStorage',s => s.getItem('repmap.demo'),null)==='1';
 const area = isDemo ? 'sessionStorage' : 'localStorage', key = isDemo ? KEY+'.demo' : KEY;
 
-export const blank = () => ({v:1,ready:false,out:false,since:today(),theme:'slate',mapDays:'roll',
+export const blank = () => ({v:1,ready:false,since:today(),theme:'slate',mapDays:'roll',
   profile:{name:'',figure:'m',unit:'kg',height:null,restOn:true,sound:true},
   goals:{level:1,gym:4,sport:2,steps:8000,weight:null,lifts:[]},targets:{},custom:[],routines:[],plan:[],workouts:[],activities:[],weights:[],
   active:null,fit:{clientId:'',last:0,full:0,days:{},gone:[]}});

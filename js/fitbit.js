@@ -29,8 +29,6 @@ export function boot() {
   if (h.has('error')) { if (w.silent) { signIn(false); return true; } st.err = WHY[h.get('error')]||'Google sign-in failed: '+h.get('error')+'. Check the setup steps.'; return true; }
   mem(TK,{v:h.get('access_token'),exp:Date.now()+(+h.get('expires_in')||3600)*1000}); setTimeout(sync,0); return true;
 }
-// Logging out only drops the sign-in held by this tab. Google still remembers the permission.
-export const signOut = () => { mem(TK,null); };
 export function forget() { const t = tok(); if (t) fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(t),{method:'POST',mode:'no-cors'}).catch(() => {}); mem(TK,null); Object.assign(st,{busy:'',err:'',last:''}); }
 
 async function call(path,body) {
