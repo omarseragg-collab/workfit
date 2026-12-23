@@ -47,6 +47,6 @@ export function DayGrid({cells,months,title}) {
   return html`<div class="chart" ref=${r}>${w>0 && html`<svg width=${w} height=${s*7+20} tabindex="0" role="img" aria-label=${title+'. Use the arrow keys to read each day.'} onPointerMove=${at} onPointerDown=${at} onPointerLeave=${() => set(null)} onBlur=${() => set(null)} onKeyDown=${key}>
     ${['M','','W','','F','',''].map((d,k) => d && html`<text key=${k} x="0" y=${18+s*k+s/2+4}>${d}</text>`)}${months.map(m => html`<text key=${m.c} x=${26+m.c*s} y="11">${m.n}</text>`)}
     ${cells.map((c,k) => { const x = 26+Math.floor(k/7)*s+1, y = 18+(k%7)*s+1, z = s-2, q = Math.min(4,z/4);
-      return html`<g key=${k} class=${i===k?'lit':''}><rect x=${x} y=${y} width=${z} height=${z} rx=${q} fill=${c.k===0?'var(--m0)':c.k===2?'var(--sport)':'var(--g)'} opacity=${c.k===0?.55:1}/>${c.k===3 && html`<path d=${`M${x+z} ${y+q}V${y+z-q}Q${x+z} ${y+z} ${x+z-q} ${y+z}H${x+q}Z`} fill="var(--sport)" stroke="var(--card)" stroke-width="1"/>`}</g>`; })}</svg>
+      return html`<g key=${k} class=${i===k?'lit':''}><rect x=${x} y=${y} width=${z} height=${z} rx=${q} fill=${c.k===0?'var(--m0)':c.k===2?'var(--sport)':'var(--g)'} opacity=${c.k===0?.55:1}/>${c.k===3 && html`<path d=${`M${x+z} ${y+q}V${y+z-q}Q${x+z} ${y+z} ${x+z-q} ${y+z}H${x+q}Z`} fill="var(--sport)" stroke="var(--solid)" stroke-width="1"/>`}</g>`; })}</svg>
     ${i!=null && html`<${Tip} x=${26+Math.floor(i/7)*s+s/2} w=${w}><small>${cells[i].tip[0]}</small><div>${cells[i].tip[1]}</div><//>`}`}</div>`;
 }

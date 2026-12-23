@@ -145,5 +145,5 @@ export const SPORTS = {
 export const LIFTING = ['STRENGTH_TRAINING','WEIGHTS','WEIGHTLIFTING','WEIGHT_MACHINES','FREE_WEIGHTS','FUNCTIONAL_STRENGTH_TRAINING','OLYMPIC_WEIGHTLIFTING','BODY_WEIGHT'];
 export const EFFORT = ['Easy','Steady','Hard'];
 
-export const THEMES = {slate:{n:'Dark slate',bar:'#132030',c:['#101B28','#2C5C98','#8FD3FF']},orbit:{n:'Orbit',bar:'#16171B',c:['#16171B','#6A2BE6','#F1F0F5']}};
+export const THEMES = {slate:{n:'Dark slate',bar:'#132030',c:['#101B28','#2C5C98','#8FD3FF']},orbit:{n:'Orbit',bar:'#16171B',c:['#16171B','#D9D8E0','#7D3CFB']},volt:{n:'Volt',bar:'#F3F2EE',c:['#F3F2EE','#0F0E13','#B7FE26']}};
 export const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
