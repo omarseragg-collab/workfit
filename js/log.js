@@ -176,7 +176,7 @@ export function Plus() {
   const S = get(), day = C.dayOf(S,C.today()).rows.find(r => r.kind==='gym' && !r.done), r = day && S.routines.find(x => x.id===day.p.ref);
   const go = fn => () => { close(); fn(); };
   return html`<div class="menu big">${S.active ? html`<button class="main" onClick=${go(showLogger)}><${Icon} n="bar"/><span><b>Back to ${S.active.name}</b><small>Workout in progress</small></span></button>` : html`${r && html`<button class="main" onClick=${go(() => begin(r))}><${Icon} n="bar"/><span><b>Start ${r.name}</b><small>Planned for today, about ${C.estMins(S,r.items)} min</small></span></button>`}
-      <button onClick=${go(() => begin(null))}><${Icon} n="plus"/><span><b>Freestyle workout</b><small>Pick exercises as you go</small></span></button>`}
+      <button onClick=${go(() => begin(null))}><${Icon} n="flame"/><span><b>Freestyle workout</b><small>Pick exercises as you go</small></span></button>`}
     <button onClick=${() => swap(Activity,{title:'Log an activity',tall:true})}><${Icon} n="football"/><span><b>Log football, padel or another sport</b><small>Any sport, run or swim</small></span></button>
     <button onClick=${() => swap(Weigh,{title:'Log body weight'})}><${Icon} n="scale"/><span><b>Log body weight</b><small>${C.curWeight(S) ? 'Last '+C.wt(S,C.curWeight(S))+' '+S.profile.unit : 'Used for energy estimates and your trend'}</small></span></button></div>`;
 }

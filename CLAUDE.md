@@ -5,6 +5,7 @@ Installable web app with no build step and no server: a workout log built around
 ## Decisions already made by the owner
 - Home shows the body map first. Main aim is building muscle, four gym days, upper/lower.
 - Two themes only: Dark slate (default) and Forest. Soft glass look: page gradient, see-through cards, thin outlines, light type, slim controls. Avoid anything bulky.
+- The menu sits on the side at every size: a slim rail on phones and tablets, a wide menu from 1000px. Its icons are live and draw the owner's own data (`js/navicons.js`). The log button is a kettlebell. Other icons are two-tone.
 - Football, padel and other sports live in the weekly calendar and totals. They never colour the body map. No match results, scores or win/loss records.
 - Hosted on GitHub Pages from `main`, root folder. Training data stays in the browser.
 - The repository is public: keep names, emails and other personal details out of code, commits and docs.

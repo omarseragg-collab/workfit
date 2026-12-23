@@ -4,9 +4,10 @@ import {DAYS} from './data.js';
 import {Home,Week,Progress,Me} from './screens.js';
 import {Plus,showLogger,Elapsed,Rest} from './log.js';
 import {placeGym} from './calc.js';
+import {NavIcon,Kettle} from './navicons.js';
 import * as F from './fitbit.js';
 
-const TABS = {home:['Home','body',Home],week:['Week','week',Week],progress:['Progress','chart',Progress],me:['Me','me',Me]};
+const TABS = {home:['Home',Home],week:['Week',Week],progress:['Progress',Progress],me:['Me',Me]};
 const paint = t => { const r = document.documentElement; if (r.dataset.theme===t) return; r.dataset.theme = t; const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = t==='forest'?'#0E2219':'#132030'; };
 
 function Welcome() {
@@ -27,11 +28,11 @@ function App() {
   useEffect(() => { const f = () => setTab(read()); addEventListener('hashchange',f); return () => removeEventListener('hashchange',f); },[]);
   const go = k => { if (k===tab) return scrollTo({top:0,behavior:'smooth'}); history.replaceState(history.state,'','#'+k); setTab(k); scrollTo(0,0); };
   if (!S.ready) return html`<${Welcome}/><${Overlays}/><${Toast}/>`;
-  const Tab = TABS[tab][2], btn = k => html`<button key=${k} class="tab" aria-current=${tab===k?'page':undefined} onClick=${() => go(k)}><${Icon} n=${TABS[k][1]}/><span>${TABS[k][0]}</span></button>`;
+  const Tab = TABS[tab][1], btn = k => html`<button key=${k} class="tab" aria-current=${tab===k?'page':undefined} onClick=${() => go(k)}><${NavIcon} n=${k}/><span>${TABS[k][0]}</span></button>`;
   return html`${isDemo && html`<div class="demo"><span>Sample data</span>${!window.REPMAP_DEMO && html`<button onClick=${leaveDemo}>Leave</button>`}</div>`}
     <main class="page" key=${tab}><${Tab} go=${go}/></main>
     ${S.active && html`<div class="dock"><button onClick=${showLogger}><${Icon} n="bar"/><b>${S.active.name}</b><${Elapsed} from=${S.active.start}/><span class="res">Resume</span></button><${Rest}/></div>`}
-    <nav class="tabs" aria-label="Main"><div class="brand" aria-hidden="true"><img src="icons/icon.svg" alt="" width="34" height="34"/><b>Repmap</b></div>${btn('home')}${btn('week')}<button class="plus" aria-label="Log something" onClick=${() => open(Plus,{title:'Log'})}><${Icon} n="plus"/><span>Log</span></button>${btn('progress')}${btn('me')}</nav><${Overlays}/><${Toast}/>`;
+    <nav class="tabs" aria-label="Main"><div class="brand" aria-hidden="true"><img src="icons/icon.svg" alt="" width="34" height="34"/><b>Repmap</b></div><div class="tabset">${['home','week','progress','me'].map(btn)}</div><button class="plus" aria-label="Log something" onClick=${() => open(Plus,{title:'Log'})}><${Kettle}/><span>Log</span></button></nav><${Overlays}/><${Toast}/>`;
 }
 if (isDemo && !get().ready) { const {sample} = await import('./demo.js'); replace(sample()); }
 if (!isDemo) onSaveError(() => toast('Could not save. This browser is out of space or blocks storage.'));
