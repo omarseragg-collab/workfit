@@ -15,17 +15,26 @@ const nm = m => MUSCLES[m].s||MUSCLES[m].n;
 export function Home({go}) {
   const S = get(), t = C.today(), roll = S.mapDays!=='week', from = roll?C.add(t,-6):C.monday(t), cov = C.coverage(S,from,t), ok = C.covered(S,cov), [sel,setSel] = useState(null);
   const pick = m => { setSel(m); open(Muscle,{title:MUSCLES[m].n,m,from}); setTimeout(() => setSel(null),900); };
-  const gaps = MIDS.map(m => ({m,left:C.target(S,m)-(cov[m]||0)})).filter(g => g.left>0).sort((a,b) => (cov[a.m]||0)/C.target(S,a.m)-(cov[b.m]||0)/C.target(S,b.m) || b.left-a.left);
-  const none = !S.workouts.length, name = S.profile.name.trim().split(/\s+/)[0], h = new Date().getHours();
+  const gaps = gapsOf(S,cov);
+  const none = !S.workouts.length, name = S.profile.name.trim().split(/\s+/)[0], h = new Date().getHours(), phone = useNarrow();
   return html`<div class="home"><header class="greet"><div><small>${C.fmtDate(t,{weekday:'long',day:'numeric',month:'long'})}</small><h1>${h>=5 && h<12?'Good morning':h>=12 && h<18?'Good afternoon':'Good evening'}${name && html`, <b>${name}</b>`}</h1>
         <p class="note">${none ? 'Your map lights up as you log workouts.' : !gaps.length ? 'Every muscle is covered.' : `${gaps.slice(0,2).map((g,i) => i?nm(g.m).toLowerCase():nm(g.m)).join(' and ')} ${gaps.length===1 && !/s$/.test(nm(gaps[0].m))?'needs':'need'} sets next.`}</p></div>
       <${Ring} v=${ok.length} of=${MIDS.length} size=${74} label=${`${ok.length} of ${MIDS.length} muscles covered`}><b class="tn">${ok.length}/${MIDS.length}</b><small>covered</small><//></header>
     <section class="card hero"><${Strip} go=${go}/><${Next}/>
       <${BodyMap} figure=${S.profile.figure} bands=${C.bands(S,cov)} sel=${sel} pick=${pick} say=${m => `${C.num(cov[m]||0)} of ${C.target(S,m)} sets`} label="Muscle coverage. Tap a muscle for details."/>
       <div class="under"><${Seg} label="Period" value=${roll?'roll':'week'} set=${k => mut(S => { S.mapDays = k; })} options=${[['roll','Last 7 days'],['week','This week']]}/><${Scale}/></div></section>
-    <div class="side"><${Missed}/><${Water}/><${Quick}/><${Today}/><${Goals7}/>
-      ${!none && gaps.length>0 && html`<section class="card"><h2>Needs work next</h2><ul class="gaps">${gaps.slice(0,4).map(g => html`<li key=${g.m}><button onClick=${() => pick(g.m)}><span>${nm(g.m)}<small>${plural(Math.ceil(g.left),'set')} to go</small></span><${Bar} v=${cov[g.m]||0} of=${C.target(S,g.m)} label=${`${C.num(cov[g.m]||0)} of ${C.target(S,g.m)} sets`}/></button></li>`)}</ul></section>`}
-      <${FitTiles} go=${go}/></div></div>`;
+    <div class="side">${phone ? html`<${Missed}/><div class="ptiles"><${Water} small/><${WeekTile} go=${go}/></div><${Quick} small/><${Today}/>
+        <div class="ptiles">${!none && gaps.length>0 && html`<button class="ptile" onClick=${() => open(Gaps,{title:'Needs work next',from,tall:gaps.length>7})}><span class="pt">Needs work<${Icon} n="right" s="16"/></span><span class="gl">${gaps.slice(0,3).map(g => html`<span key=${g.m}><span><i>${nm(g.m)}</i><small>${plural(Math.ceil(g.left),'set')}</small></span><${Bar} v=${cov[g.m]||0} of=${C.target(S,g.m)} label=${`${C.num(cov[g.m]||0)} of ${C.target(S,g.m)} sets`}/></span>`)}</span></button>`}${hasFit(S) && html`<${FitTile} go=${go}/>`}</div>${!hasFit(S) && html`<${FitTiles} go=${go}/>`}`
+      : html`<${Missed}/><${Water}/><${Quick}/><${Today}/><${Goals7}/>
+      ${!none && gaps.length>0 && html`<section class="card"><h2>Needs work next</h2><ul class="gaps">${gaps.slice(0,4).map(g => gapRow(S,cov,g,() => pick(g.m)))}</ul></section>`}
+      <${FitTiles} go=${go}/>`}</div></div>`;
+}
+const gapsOf = (S,cov) => MIDS.map(m => ({m,left:C.target(S,m)-(cov[m]||0)})).filter(g => g.left>0).sort((a,b) => (cov[a.m]||0)/C.target(S,a.m)-(cov[b.m]||0)/C.target(S,b.m) || b.left-a.left);
+const gapRow = (S,cov,g,on) => html`<li key=${g.m}><button onClick=${on}><span>${nm(g.m)}<small>${plural(Math.ceil(g.left),'set')} to go</small></span><${Bar} v=${cov[g.m]||0} of=${C.target(S,g.m)} label=${`${C.num(cov[g.m]||0)} of ${C.target(S,g.m)} sets`}/></button></li>`;
+// Phone only: every muscle still short of its target.
+function Gaps({from}) {
+  const S = get(), cov = C.coverage(S,from,C.today()), gaps = gapsOf(S,cov);
+  return html`<p class="note">${gaps.length?'Tap a muscle to see exercises for it.':'Every muscle is covered.'}</p><ul class="gaps">${gaps.map(g => gapRow(S,cov,g,() => open(Muscle,{title:MUSCLES[g.m].n,m:g.m,from})))}</ul>`;
 }
 const nameOf = (S,r) => r.kind==='gym' ? (r.done?r.done.name:(S.routines.find(x => x.id===r.p.ref)||{name:''}).name) : SPORTS[r.done?r.done.sport:r.p.ref].n;
 function Strip({go}) {
@@ -53,12 +62,12 @@ function Missed() {
   return null;
 }
 // Type it instead of tapping through menus.
-function Quick() {
+function Quick({small}) {
   const S = get(), [t,setT] = useState(''), [bad,setBad] = useState(false), ref = useRef(), p = t.trim() ? parse(S,t) : null, lb = S.profile.unit==='lb';
   const sport = (S.plan.find(p => p.kind==='sport')||{ref:'padel'}).ref, cw = C.curWeight(S), eg = [`${SPORTS[sport].n.toLowerCase()} 90 min`,lb?'bench 3x8 at 135':'bench 3x8 at 60',`weight ${cw?C.wt(S,cw):lb?170:77}`];
   const send = e => { e.preventDefault(); if (!t.trim()) return ref.current.focus(); if (!p) return setBad(true);
     const old = structuredClone({weights:S.weights,activities:S.activities,workouts:S.workouts,active:S.active}); mut(S => apply(S,p)); setT(''); setBad(false); toast(p.text+' logged.','Undo',() => mut(S => Object.assign(S,old))); };
-  return html`<section class="card quick"><h2>Tell me what you did</h2><form onSubmit=${send}><input ref=${ref} id="quick" aria-label="Type what you did" autocomplete="off" autocapitalize="off" enterkeyhint="send" maxlength="120" placeholder="Type it here" value=${t} onInput=${e => { setT(e.target.value); setBad(false); }}/><button class="orb" aria-label="Log it"><${Icon} n="send"/></button></form>
+  return html`<section class=${'card quick'+(small?' slim':'')}>${!small && html`<h2>Tell me what you did</h2>`}<form onSubmit=${send}><input ref=${ref} id="quick" aria-label="Type what you did" autocomplete="off" autocapitalize="off" enterkeyhint="send" maxlength="120" placeholder=${small?'Tell me what you did':'Type it here'} value=${t} onInput=${e => { setT(e.target.value); setBad(false); }}/><button class="orb" aria-label="Log it"><${Icon} n="send"/></button></form>
     ${t.trim() ? html`<p class="said" role="status">${p ? html`<${Icon} n="check"/><span>${p.text}</span>` : html`<span class="note">${bad?'I could not read that. Try an exercise with weight and reps, a sport with minutes, or your weight.':'Keep typing. Add weight and reps, or minutes.'}</span>`}</p>` : html`<div class="chips">${eg.map(x => html`<button key=${x} class="chip" onClick=${() => { setT(x); ref.current.focus(); }}>${x}</button>`)}</div>`}</section>`;
 }
 function Today() {
@@ -66,14 +75,20 @@ function Today() {
   return html`<section class="card today"><h2>Your day</h2>${all.map(({p,done:d,kind}) => { const r = kind==='gym' && !d && S.routines.find(x => x.id===p.ref), k = d?d.sport:p.ref;
     return html`<button key=${d?d.id:p.id} class="tline" onClick=${() => d ? view(d,kind) : kind==='gym' ? begin(r) : open(Activity,{title:'Log an activity',tall:true,sport:k,mins:p.mins})}><${Icon} n=${kind==='gym'?'gym':k} s="20"/><span><b>${kind==='gym'?(d?d.name:r.name):SPORTS[k].n}</b><small>${d ? (kind==='gym'?plural(C.setCount(d.items),'set')+(d.quick?'':', '+C.dur(C.mins(d))):C.dur(d.mins)) : kind==='gym' ? `${plural(r.items.length,'exercise')}, about ${C.estMins(S,r.items)} min` : (p.time?p.time+', ':'')+C.dur(p.mins||60)}</small></span><i class=${'ck '+kind+(d?' on':'')}>${d && html`<${Icon} n="check"/>`}</i></button>`; })}</section>`;
 }
+const weekRows = S => { const t = C.today(), mon = C.monday(t), G = S.goals, d = S.fit.days[t]; return [{n:'Gym',v:C.sessions(S,mon,t),of:G.gym,c:'var(--m4)',u:'sessions'},...(G.sport?[{n:'Sport',v:C.inRange(S.activities,mon,t).length,of:G.sport,c:'var(--sport2)',u:'sessions'}]:[]),...(d?[{n:'Steps today',v:d.steps||0,of:G.steps,c:'var(--third)',u:''}]:[])]; };
+const WeekTile = ({go}) => { const rows = weekRows(get()); return html`<button class="ptile wkt" onClick=${() => go('week')}><span class="pt">This week<${Icon} n="right" s="16"/></span><${DotRings} rows=${rows}/>${rows.map(r => html`<span key=${r.n} class="wr"><i style=${`background:${r.c}`}></i><span>${r.n.split(' ')[0]}</span><b class="tn">${r.u?`${r.v} of ${r.of}`:r.v.toLocaleString()}</b></span>`)}</button>`; };
 function Goals7() {
-  const S = get(), t = C.today(), mon = C.monday(t), G = S.goals, d = S.fit.days[t], rows = [{n:'Gym',v:C.sessions(S,mon,t),of:G.gym,c:'var(--m4)',u:'sessions'},...(G.sport?[{n:'Sport',v:C.inRange(S.activities,mon,t).length,of:G.sport,c:'var(--sport2)',u:'sessions'}]:[]),...(d?[{n:'Steps today',v:d.steps||0,of:G.steps,c:'var(--third)',u:''}]:[])];
+  const rows = weekRows(get());
   return html`<section class="card"><h2>This week</h2><div class="rings"><${DotRings} rows=${rows}/><ul>${rows.map(r => html`<li key=${r.n}><i style=${`background:${r.c}`}></i><b>${r.n}</b><em class="tn">${Math.min(100,Math.round(r.v/r.of*100))}%</em><small>${r.v.toLocaleString()} of ${r.of.toLocaleString()} ${r.u}</small></li>`)}</ul></div></section>`;
 }
+const hasFit = S => Object.keys(S.fit.days).length>0;
+const fitNow = S => { const f = S.fit, d = f.days[C.today()]||{}, y = f.days[C.add(C.today(),-1)]||{}, rhr = d.rhr||y.rhr, st = Array.from({length:7},(_,i) => (f.days[C.add(C.today(),-1-i)]||{}).steps).filter(Boolean), avg = st.length?Math.round(st.reduce((a,b) => a+b,0)/st.length/10)*10:0;
+  return [['Sleep last night',d.sleep?C.dur(d.sleep):'–'],['Resting heart',rhr?rhr+' bpm':'–'],['Steps a day',avg?avg.toLocaleString():'–']]; };
+const FitTile = ({go}) => html`<button class="ptile ft" onClick=${() => go('progress')}><span class="pt">Fitbit<${Icon} n="right" s="16"/></span>${fitNow(get()).map(([n,v]) => html`<span key=${n}><small>${n}</small><b>${v}</b></span>`)}</button>`;
 function FitTiles({go}) {
-  const S = get(), f = S.fit, d = f.days[C.today()]||{}, y = f.days[C.add(C.today(),-1)]||{}, rhr = d.rhr||y.rhr, st = Array.from({length:7},(_,i) => (f.days[C.add(C.today(),-1-i)]||{}).steps).filter(Boolean), avg = st.length?Math.round(st.reduce((a,b) => a+b,0)/st.length/10)*10:0;
-  if (!Object.keys(f.days).length) return html`<button class="card fitcta" onClick=${() => go('me')}><${Icon} n="watch"/><span><b>Connect your Fitbit</b><small>Steps, sleep, heart rate and sports</small></span><${Icon} n="right" s="20"/></button>`;
-  return html`<section class="card fit"><h2>From your Fitbit</h2><div class="tiles"><div><small>Sleep last night</small><b>${d.sleep?C.dur(d.sleep):'–'}</b></div><div><small>Resting heart</small><b>${rhr?rhr+' bpm':'–'}</b></div><div><small>Steps a day</small><b>${avg?avg.toLocaleString():'–'}</b></div></div></section>`;
+  const S = get();
+  if (!hasFit(S)) return html`<button class="card fitcta" onClick=${() => go('me')}><${Icon} n="watch"/><span><b>Connect your Fitbit</b><small>Steps, sleep, heart rate and sports</small></span><${Icon} n="right" s="20"/></button>`;
+  return html`<section class="card fit"><h2>From your Fitbit</h2><div class="tiles">${fitNow(S).map(([n,v]) => html`<div key=${n}><small>${n}</small><b>${v}</b></div>`)}</div></section>`;
 }
 function Muscle({m,from}) {
   const S = get(), t = C.today(), cov = C.coverage(S,from,t), n = cov[m]||0, goal = C.target(S,m), hits = {}; let last = null;
