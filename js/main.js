@@ -3,6 +3,7 @@ import {get,mut,useS,isDemo,leaveDemo,replace,wipe,onSaveError} from './store.js
 import {Home,Week,Progress,Me} from './screens.js';
 import {SignUp} from './signup.js';
 import {THEMES} from './data.js';
+import {fmtDate} from './calc.js';
 import {Plus,showLogger,Elapsed,Rest} from './log.js';
 import {NavIcon,Plus as PlusIcon} from './navicons.js';
 import * as F from './fitbit.js';
@@ -20,7 +21,7 @@ function App() {
   const Tab = TABS[tab][1], btn = k => html`<button key=${k} class="tab" aria-current=${tab===k?'page':undefined} onClick=${() => go(k)}><${NavIcon} n=${k}/><span>${TABS[k][0]}</span></button>`;
   return html`${isDemo && html`<div class="demo"><span>${preview?'Preview, nothing is kept':'Sample data'}</span><button onClick=${preview?() => { wipe(); scrollTo(0,0); }:leaveDemo}>${preview?'Start again':'Leave'}</button></div>`}
     <main class="page" key=${tab}><${Tab} go=${go}/></main>
-    ${S.active && html`<div class="dock"><button onClick=${showLogger}><${Icon} n="bar"/><b>${S.active.name}</b><${Elapsed} from=${S.active.start}/><span class="res">Resume</span></button><${Rest}/></div>`}
+    ${S.active && html`<div class="dock"><button onClick=${showLogger}><${Icon} n="bar"/><b>${S.active.name}</b>${S.active.past||S.active.edit ? html`<span>${fmtDate(S.active.date)}</span>` : html`<${Elapsed} from=${S.active.start}/>`}<span class="res">Resume</span></button><${Rest}/></div>`}
     <nav class="tabs" aria-label="Main"><div class="brand" aria-hidden="true"><img src="icons/icon.svg" alt="" width="34" height="34"/><b>Workfit</b></div><div class="tabset">${['home','week','progress','me'].map(btn)}</div><button class="plus" aria-label="Log something" onClick=${() => open(Plus,{title:'Log'})}><${PlusIcon}/><span>Log</span></button></nav><${Overlays}/><${Toast}/>`;
 }
 if (isDemo && !preview && !get().ready) { const {sample} = await import('./demo.js'); replace(sample()); }

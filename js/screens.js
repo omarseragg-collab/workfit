@@ -3,7 +3,7 @@ import {html,useState,useRef,Icon,open,swap,close,toast,ask,Seg,Step,Bar,Num,Bod
 import {get,mut,wipe,replace,normalise,isDemo,leaveDemo,enterDemo} from './store.js';
 import {MUSCLES,MIDS,LEVELS,SPORTS,DAYS,THEMES,TEMPLATES,KIT} from './data.js';
 import {Columns,Line,DayGrid,Legend} from './charts.js';
-import {begin,Activity,Weigh,WorkoutView,Picker,ExHistory} from './log.js';
+import {begin,beginPast,Past,Activity,Weigh,WorkoutView,Picker,ExHistory} from './log.js';
 import {parse,apply} from './quick.js';
 import {Water} from './water.js';
 import * as F from './fitbit.js';
@@ -42,12 +42,14 @@ function Next() {
   for (let i = 1; i<8; i++) { const d = C.add(t,i), p = C.planFor(S,d).find(ok); if (p) return bar((i===1?'Tomorrow':DAYS[C.wd(d)])+(p.time?', '+p.time:''),about(p,rt(p)),'right',() => open(PlanItem,{title:p.kind==='gym'?rt(p).name:SPORTS[p.ref].n,p,date:d})); }
   return bar('Nothing planned','Start a freestyle workout','play',() => begin(null));
 }
-// A planned gym day from earlier this week that never happened, offered once today is free.
+// A planned gym day that was never logged: log it now, move it to today, or skip it.
 function Missed() {
-  const S = get(), t = C.today(), mon = C.monday(t), today = C.dayOf(S,t); if (S.active || [...today.rows,...today.extra].some(r => r.kind==='gym')) return null;
-  for (let d = C.add(t,-1); d>=mon; d = C.add(d,-1)) for (const {p,done} of C.dayOf(S,d).rows) { const r = !done && p.kind==='gym' && S.routines.find(x => x.id===p.ref); if (!r || C.inRange(S.workouts,mon,t).some(w => w.routine===r.id)) continue;
+  const S = get(), t = C.today(), mon = C.monday(t), y = C.add(t,-1), today = C.dayOf(S,t); if (S.active) return null;
+  const free = ![...today.rows,...today.extra].some(r => r.kind==='gym'), from = free && mon<y ? mon : y; // on a gym day only yesterday is worth asking about
+  for (let d = y; d>=from; d = C.add(d,-1)) for (const {p,done} of C.dayOf(S,d).rows) { const r = !done && p.kind==='gym' && S.routines.find(x => x.id===p.ref); if (!r || C.inRange(S.workouts,d<mon?d:mon,t).some(w => w.routine===r.id)) continue;
     const act = (msg,put) => { const old = structuredClone(S.plan); mut(S => { skipPlan(S,p,d); if (put) S.plan.push({id:C.uid(),kind:'gym',ref:p.ref,date:t}); }); toast(msg,'Undo',() => mut(S => { S.plan = old; })); };
-    return html`<section class="coach" aria-label="Missed workout"><i class="orb"><${Icon} n="undo" s="15"/></i><p><b>${r.name}</b> slipped on ${DAYS[C.wd(d)]}. Move it to today?</p><button class="btn lite small" onClick=${() => act(`${r.name} moved to today.`,true)}>Move</button><button class="round" aria-label=${'Skip '+r.name+' this week'} onClick=${() => act('Skipped for this week.')}><${Icon} n="x"/></button></section>`; }
+    return html`<section class="coach" aria-label="Missed workout"><i class="orb"><${Icon} n="undo" s="15"/></i><p><b>${r.name}</b> from ${DAYS[C.wd(d)]} is not logged.</p><button class="round" aria-label=${'Skip '+r.name+' this week'} onClick=${() => act('Skipped for this week.')}><${Icon} n="x"/></button>
+      <div class="acts"><button class="btn lite small" onClick=${() => beginPast(r,d)}>I did it</button>${free && html`<button class="btn quiet small" onClick=${() => act(`${r.name} moved to today.`,true)}>Move to today</button>`}</div></section>`; }
   return null;
 }
 // Type it instead of tapping through menus.
@@ -104,17 +106,17 @@ const view = (d,kind) => kind==='gym' ? open(WorkoutView,{title:d.name,id:d.id})
 const skipPlan = (S,p,date) => { const q = S.plan.find(x => x.id===p.id); if (!q) return; if (q.date) S.plan = S.plan.filter(x => x.id!==p.id); else q.skip = [...(q.skip||[]),date]; };
 function PlanItem({p,date}) {
   const S = get(), t = C.today(), r = p.kind==='gym' && S.routines.find(x => x.id===p.ref), [mv,setMv] = useState(false), mon = C.monday(date);
-  const skip = S => skipPlan(S,p,date);
+  const skip = S => skipPlan(S,p,date), did = () => { close(); beginPast(r,date); }, start = () => { close(); begin(r); };
   const undo = (msg,fn) => { const old = structuredClone(S.plan); mut(fn); close(); toast(msg,'Undo',() => mut(S => { S.plan = old; })); };
   return html`<p class="note">${C.fmtDate(date,{weekday:'long',day:'numeric',month:'long'})}${p.time?', '+p.time:''}. ${p.date?'One time only.':'Every '+DAYS[p.wd]+'.'}</p>
-    ${r ? html`<button class="btn wide" onClick=${() => { close(); begin(r); }}>Start ${r.name}</button>` : date<=t ? html`<button class="btn wide" onClick=${() => swap(Activity,{title:'Log an activity',tall:true,sport:p.ref,mins:p.mins,date})}>Log ${SPORTS[p.ref].n.toLowerCase()}</button>` : ''}
-    <div class="menu"><button aria-expanded=${mv} onClick=${() => setMv(!mv)}><${Icon} n="move"/>Move to another day this week</button>
+    ${r ? (date<t ? html`<button class="btn wide" onClick=${did}>I did this</button>` : html`<button class="btn wide" onClick=${start}>Start ${r.name}</button>`) : date<=t ? html`<button class="btn wide" onClick=${() => swap(Activity,{title:'Log an activity',tall:true,sport:p.ref,mins:p.mins,date})}>Log ${SPORTS[p.ref].n.toLowerCase()}</button>` : ''}
+    <div class="menu">${r && date<t && html`<button onClick=${start}><${Icon} n="play"/>Start it now instead</button>`}${r && date===t && html`<button onClick=${did}><${Icon} n="check"/>I already did this</button>`}<button aria-expanded=${mv} onClick=${() => setMv(!mv)}><${Icon} n="move"/>Move to another day this week</button>
       ${mv && html`<div class="dayrow">${DAYS.map((n,i) => { const d = C.add(mon,i); return html`<button key=${n} disabled=${d===date} aria-label=${n} onClick=${() => undo(`Moved to ${n}.`,S => { skip(S); S.plan.push({id:C.uid(),kind:p.kind,ref:p.ref,date:d,time:p.time,mins:p.mins}); })}>${n.slice(0,3)}</button>`; })}</div>`}
       <button onClick=${() => undo('Removed for this week.',skip)}><${Icon} n="x"/>Skip this time</button>${!p.date && html`<button class="bad" onClick=${() => undo(`Removed from every ${DAYS[p.wd]}.`,S => { S.plan = S.plan.filter(x => x.id!==p.id); })}><${Icon} n="trash"/>Remove from every ${DAYS[p.wd]}</button>`}</div>`;
 }
 function AddTo({date}) {
   const S = get(), [every,setE] = useState(true), [time,setT] = useState('19:00'), [sp,setSp] = useState(null), [mins,setM] = useState(90), w = C.wd(date), put = (kind,ref,o = {}) => { mut(S => { S.plan.push({id:C.uid(),kind,ref,...o,...(every?{wd:w,since:date<C.today()?date:C.monday(date)}:{date})}); }); close(); toast(every?`Added to every ${DAYS[w]}.`:'Added to '+C.fmtDate(date)+'.'); };
-  return html`<${Seg} label="Repeat" value=${every} set=${setE} options=${[[true,'Every '+DAYS[w]],[false,'Just '+C.fmtDate(date)]]}/>
+  return html`${date<C.today() && html`<button class="btn wide logpast" onClick=${() => swap(Past,{title:'Log a past workout',tall:true,date})}>Log a workout you did</button><h3>Or add to your plan</h3>`}<${Seg} label="Repeat" value=${every} set=${setE} options=${[[true,'Every '+DAYS[w]],[false,'Just '+C.fmtDate(date)]]}/>
     <h3>Gym</h3><ul class="exlist">${S.routines.map(r => html`<li key=${r.id}><button onClick=${() => put('gym',r.id)}><span><b>${r.name}</b><small>${plural(r.items.length,'exercise')}</small></span><i class="ck"><${Icon} n="plus"/></i></button></li>`)}</ul>
     <h3>Sport</h3><div class="sports">${Object.entries(SPORTS).map(([k,s]) => html`<button key=${k} aria-pressed=${sp===k} onClick=${() => { setSp(k); setM(s.mins); }}><${Icon} n=${k}/><span>${s.n}</span></button>`)}</div>
     ${sp && html`<div class="pair"><label class="field" for="pltime"><span>Starts</span><input id="pltime" type="time" value=${time} onInput=${e => setT(e.target.value)}/></label><div class="field"><span>Duration</span><${Step} label="minutes" value=${mins} by=${5} min=${5} max=${600} fmt=${C.dur} set=${setM}/></div></div><button class="btn wide" onClick=${() => put('sport',sp,{time,mins})}>Add ${SPORTS[sp].n.toLowerCase()}</button>`}`;

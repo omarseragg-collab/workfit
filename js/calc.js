@@ -37,14 +37,14 @@ export const score = (e,s) => e.mode==='time' ? (+s.r||0) : e.mode==='bw' ? (+s.
 export const best = (S,ex,filter = () => true) => { const e = exOf(S,ex); let b = null;
   for (const w of S.workouts) if (filter(w)) for (const i of w.items) if (i.ex===ex) for (const s of work(i)) { const v = score(e,s); if (v && (!b || v>b.v)) b = {v,s,date:w.date}; }
   return b; };
-export const lastOf = (S,ex,not) => { for (let k = S.workouts.length-1; k>=0; k--) { const w = S.workouts[k]; if (w.id===not) continue;
+export const lastOf = (S,ex,not,upto) => { for (let k = S.workouts.length-1; k>=0; k--) { const w = S.workouts[k]; if (w.id===not || upto && w.date>upto) continue;
   const i = w.items.find(i => i.ex===ex && work(i).length); if (i) return {date:w.date,sets:work(i)}; } return null; };
 
 export const step = (S,e) => { const lb = S.profile.unit==='lb', big = e.kit==='bar' && e.p.some(m => ['quads','hams','glutes'].includes(m));
   return lb ? (big?10:5)/2.2046226218 : big ? 5 : e.kit==='db' ? 2 : 2.5; };
 // Double progression: fill the rep range first, then add weight.
-export function suggest(S,ex,lo,hi,not) {
-  const e = exOf(S,ex), last = lastOf(S,ex,not); if (!last) return null;
+export function suggest(S,ex,lo,hi,not,upto) {
+  const e = exOf(S,ex), last = lastOf(S,ex,not,upto); if (!last) return null;
   const w = Math.max(...last.sets.map(s => +s.w||0)), top = last.sets.filter(s => (+s.w||0)===w), min = Math.min(...top.map(s => +s.r||0));
   if (e.mode==='time') return {last,w,r:min>=hi?min+5:Math.min(hi,min+5),why:'more'};
   const full = min>=hi && top.length>=Math.min(2,last.sets.length);
@@ -63,6 +63,8 @@ export function records(S,w) {
 export const volume = items => items.reduce((a,i) => a+work(i).reduce((b,s) => b+(+s.w||0)*(+s.r||0),0),0);
 export const setCount = items => items.reduce((a,i) => a+work(i).length,0);
 export const mins = w => w.end ? Math.max(1,Math.round((w.end-w.start)/6e4)) : 0;
+// Moves a workout to a day at the same clock time and length. It never ends in the future.
+export const slot = (date,from,to,now = Date.now()) => { const d = parse(date), o = new Date(from), len = to-from; d.setHours(o.getHours(),o.getMinutes(),o.getSeconds(),0); const start = Math.min(+d,now-len); return {date,start,end:start+len}; };
 export const estMins = (S,items) => Math.round(items.reduce((a,i) => a+i.sets*(exOf(S,i.ex).rest+40),0)/60/5)*5;
 
 export const curWeight = S => S.weights.length ? S.weights[S.weights.length-1].kg : null;

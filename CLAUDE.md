@@ -21,3 +21,4 @@ Installable web app with no build step and no server: a workout log built around
 
 ## Status
 - Live on GitHub Pages. Not yet done: first real Fitbit sync (tested only against a mock of the Google Health API), a check on a real phone.
+- Past workouts: `S.active.past` is the normal logger without a clock or rest timer, on a day that can be changed (`beginPast` in `js/log.js`). It compares with the session before that day, and is saved like any other workout. Entry points: Home reminder, missed day in Week, plus on a past day, Log menu.

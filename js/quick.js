@@ -34,7 +34,7 @@ export function parse(S,raw) {
 export function apply(S,p) {
   if (p.kind==='weight') { S.weights = S.weights.filter(w => w.date!==p.date); S.weights.push({date:p.date,kg:p.kg}); S.weights.sort((a,b) => a.date.localeCompare(b.date)); }
   if (p.kind==='sport') { S.activities.push({id:C.uid(),date:p.date,sport:p.sport,mins:p.mins,level:p.level,note:''}); S.activities.sort((a,b) => a.date.localeCompare(b.date)); }
-  if (p.kind==='sets') { const e = C.exOf(S,p.ex), done = p.sets.map(s => ({...s,done:true})), a = S.active && !S.active.edit && p.date===C.today() ? S.active : null;
+  if (p.kind==='sets') { const e = C.exOf(S,p.ex), done = p.sets.map(s => ({...s,done:true})), a = S.active && !S.active.edit && !S.active.past && p.date===C.today() ? S.active : null;
     if (a) { let i = a.items.find(x => x.ex===p.ex); if (!i) a.items.push(i = {k:C.uid(),ex:p.ex,lo:e.lo,hi:e.hi,note:'',sets:[]}); const at = i.sets.findIndex(s => !s.done); i.sets.splice(at<0?i.sets.length:at,at<0?0:Math.min(done.length,i.sets.length-at),...done); a.last = Date.now(); return; }
     let w = S.workouts.find(x => x.quick && x.date===p.date); const len = done.length*15e4;
     if (!w) { const now = p.date===C.today() ? Date.now() : C.parse(p.date).getTime()+18*36e5; S.workouts.push(w = {id:C.uid(),name:'Quick log',quick:true,routine:null,date:p.date,start:now-len,end:now,items:[]}); } else w.end += len;
