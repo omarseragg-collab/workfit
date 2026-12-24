@@ -221,24 +221,44 @@ function FitTrends({from,go}) {
 }
 
 /* ---------- Me ---------- */
-export const restore = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const x = JSON.parse(await f.text()); if (!x || !Array.isArray(x.workouts)) throw 0; const n = normalise(x); ask('Replace everything?',`The backup holds ${plural(n.workouts.length,'workout')} and ${plural(n.activities.length,'activity','activities')}. It replaces what is on this device.`,'Restore backup',() => { n.active = null; replace(n); toast('Backup restored.'); }); } catch { toast('That file is not a Workfit backup.'); } };
+export const restore = async (e,solo) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const x = JSON.parse(await f.text()); if (!x || !Array.isArray(x.workouts)) throw 0; const n = normalise(x); ask('Replace everything?',`The backup holds ${plural(n.workouts.length,'workout')} and ${plural(n.activities.length,'activity','activities')}. It replaces what is on this device.`,'Restore backup',() => { n.active = null; replace(n); if (solo===true) close(); toast('Backup restored.'); }); } catch { toast('That file is not a Workfit backup.'); } };
 export function Me() {
-  const S = get(), p = S.profile, t = C.today(), mon = C.monday(t), u = p.unit, cw = C.curWeight(S), G = S.goals, week = C.sessions(S,mon,t), sp = C.inRange(S.activities,mon,t).length, file = useRef(), fd = S.fit.days[t];
-  const goalRow = (n,v,of,txt,act) => html`<li key=${n}><button onClick=${act}><span><b>${n}</b><small>${txt}</small></span><${Bar} v=${v} of=${of} label=${txt}/></button></li>`;
+  const S = get(), p = S.profile, t = C.today(), mon = C.monday(t), u = p.unit, cw = C.curWeight(S), G = S.goals, week = C.sessions(S,mon,t), sp = C.inRange(S.activities,mon,t).length, fd = S.fit.days[t], phone = useNarrow(), edit = () => open(Goals,{title:'Your goals',tall:true});
+  const goalRow = (n,v,of,txt,act,brief) => html`<li key=${n}><button onClick=${act}><span><b>${n}</b><small>${phone && brief || txt}</small></span><${Bar} v=${v} of=${of} label=${txt}/></button></li>`;
   const start = S.weights.length?S.weights[0].kg:null, wp = G.weight && cw && start!==G.weight ? Math.max(0,Math.min(1,(start-cw)/(start-G.weight))) : cw && cw===G.weight ? 1 : 0;
   return html`<div class="me"><header class="ph who"><i class="ava">${(p.name.trim()[0]||'R').toUpperCase()}</i><div><input id="pname" class="ttl" aria-label="Your name" maxlength="40" placeholder="Your name" value=${p.name} onInput=${e => mut(S => { S.profile.name = e.target.value; })}/><p class="note">${plural(S.workouts.length,'workout')} and ${plural(S.activities.length,'sport session')} since ${C.fmtDate(S.since,{month:'long',year:'numeric'})}</p></div></header>
-    <div class="cols"><section class="card"><div class="sh2"><h2>Goals</h2><button class="btn quiet small" onClick=${() => open(Goals,{title:'Your goals',tall:true})}>Edit</button></div><ul class="goals">
-        ${goalRow('Gym this week',week,G.gym,`${week} of ${G.gym} sessions`,() => open(Goals,{title:'Your goals',tall:true}))}${goalRow('Sport this week',sp,G.sport,`${sp} of ${G.sport} sessions`,() => open(Goals,{title:'Your goals',tall:true}))}
-        ${fd && goalRow('Steps today',fd.steps||0,G.steps,`${(fd.steps||0).toLocaleString()} of ${G.steps.toLocaleString()}`,() => open(Goals,{title:'Your goals',tall:true}))}
-        ${G.weight && goalRow('Body weight',wp,1,cw?`${C.wt(S,cw)} ${u} now, goal ${C.wt(S,G.weight)} ${u}`:'Log your weight to start',() => open(Weigh,{title:'Log body weight'}))}
-        ${G.lifts.map(l => { const b = C.best(S,l.ex), v = b?b.v:0; return goalRow(C.exOf(S,l.ex).name,v-l.from*.9,l.kg-l.from*.9,`${C.wt(S,v)} of ${C.wt(S,l.kg)} ${u} estimated max`,() => open(ExHistory,{title:C.exOf(S,l.ex).name,id:l.ex})); })}</ul></section>
-      <${Fit}/>
-      <section class="card"><h2>Theme</h2><div class="themes" role="group" aria-label="Colour theme">${Object.entries(THEMES).map(([k,x]) => html`<button key=${k} aria-pressed=${S.theme===k} onClick=${() => mut(S => { S.theme = k; })}><i style=${`background:radial-gradient(circle 52px at 20% 72%,${x.c[0]} 53.6%,${x.c[1]} 54.6% 74.7%,${x.c[2]} 75.8%)`}></i><span>${x.n}</span></button>`)}</div></section>
-      <section class="card"><h2>Training</h2><div class="field inline"><span>Body map figure</span><${Seg} label="Body map figure" value=${p.figure} set=${k => mut(S => { S.profile.figure = k; })} options=${[['m','Male'],['f','Female']]}/></div><div class="field inline"><span>Units</span><${Seg} label="Units" value=${u} set=${k => mut(S => { S.profile.unit = k; })} options=${[['kg','kg'],['lb','lb']]}/></div>
-        <div class="field inline"><span>Rest timer after each set</span><${Seg} label="Rest timer" value=${p.restOn} set=${k => mut(S => { S.profile.restOn = k; })} options=${[[true,'On'],[false,'Off']]}/></div><div class="field inline"><span>Rest timer sound</span><${Seg} label="Sound" value=${p.sound} set=${k => mut(S => { S.profile.sound = k; })} options=${[[true,'On'],[false,'Off']]}/></div></section>
-      ${!window.WORKFIT_DEMO && html`<section class="card"><h2>Your data</h2><p class="note">Everything stays on this device. Save a backup now and then, and use it to move to a new phone.</p><div class="row two"><button class="btn quiet" onClick=${() => save('workfit-backup-'+t+'.json',JSON.stringify({...S,active:null}),'application/json')}>Save backup</button><button class="btn quiet" onClick=${() => file.current.click()}>Restore</button></div><button class="btn quiet wide" onClick=${() => save('workfit-sets-'+t+'.csv',csv(S),'text/csv')}>Export sets as a spreadsheet file</button><input ref=${file} id="impfile" type="file" accept=".json,application/json" hidden onChange=${restore}/>
-        ${isDemo ? html`<button class="link" onClick=${leaveDemo}>Leave sample data</button>` : html`<button class="link" onClick=${enterDemo}>Look around with sample data</button><button class="link bad" onClick=${() => ask('Erase everything?','All workouts, sports, goals and settings on this device will be deleted. Save a backup first if you may want them back.','Erase',wipe)}>Erase all data</button>`}</section>`}
+    <div class="cols"><section class="card"><div class="sh2"><h2>Goals</h2><button class="btn quiet small" onClick=${edit}>Edit</button></div><ul class="goals">
+        ${goalRow('Gym this week',week,G.gym,`${week} of ${G.gym} sessions`,edit)}${goalRow('Sport this week',sp,G.sport,`${sp} of ${G.sport} sessions`,edit)}
+        ${fd && goalRow('Steps today',fd.steps||0,G.steps,`${(fd.steps||0).toLocaleString()} of ${G.steps.toLocaleString()}`,edit)}
+        ${G.weight && goalRow('Body weight',wp,1,cw?`${C.wt(S,cw)} ${u} now, goal ${C.wt(S,G.weight)} ${u}`:'Log your weight to start',() => open(Weigh,{title:'Log body weight'}),cw && `${C.wt(S,cw)}, goal ${C.wt(S,G.weight)} ${u}`)}
+        ${G.lifts.map(l => { const b = C.best(S,l.ex), v = b?b.v:0; return goalRow(C.exOf(S,l.ex).name,v-l.from*.9,l.kg-l.from*.9,`${C.wt(S,v)} of ${C.wt(S,l.kg)} ${u} estimated max`,() => open(ExHistory,{title:C.exOf(S,l.ex).name,id:l.ex}),`${C.wt(S,v)} of ${C.wt(S,l.kg)} ${u}`); })}</ul></section>
+      ${phone ? html`<div class="ptiles"><${FitBox}/><section class="ptile"><span class="pt">Theme</span><${Themes} small/></section>
+        <button class="ptile" onClick=${() => open(Training,{title:'Training',solo:true})}><span class="pt">Training<${Icon} n="right" s="16"/></span><small>Weights in ${u}</small><small>Rest timer ${p.restOn?'on':'off'}</small></button>
+        <button class="ptile" onClick=${() => open(Data,{title:'Your data',solo:true})}><span class="pt">Your data<${Icon} n="right" s="16"/></span><small>Kept on this device</small><small>Backup and restore</small></button></div>`
+        : html`<${Fit}/><section class="card"><h2>Theme</h2><${Themes}/></section><${Training}/>${!window.WORKFIT_DEMO && html`<${Data}/>`}`}
       <${Install}/></div></div>`;
+}
+function Themes({small}) {
+  const S = get();
+  return html`<div class=${'themes'+(small?' tiny':'')} role="group" aria-label="Colour theme">${Object.entries(THEMES).map(([k,x]) => html`<button key=${k} aria-pressed=${S.theme===k} onClick=${() => mut(S => { S.theme = k; })}><i style=${`background:radial-gradient(${small?'ellipse 100% 100%':'circle 52px'} at 20% 72%,${x.c[0]} 53.6%,${x.c[1]} 54.6% 74.7%,${x.c[2]} 75.8%)`}></i><span>${x.n}</span></button>`)}</div>${small && html`<small>${(THEMES[S.theme]||THEMES.slate).n}</small>`}`;
+}
+function Training({solo}) {
+  const S = get(), p = S.profile, u = p.unit;
+  return html`<section class="card">${!solo && html`<h2>Training</h2>`}<div class="field inline"><span>Body map figure</span><${Seg} label="Body map figure" value=${p.figure} set=${k => mut(S => { S.profile.figure = k; })} options=${[['m','Male'],['f','Female']]}/></div><div class="field inline"><span>Units</span><${Seg} label="Units" value=${u} set=${k => mut(S => { S.profile.unit = k; })} options=${[['kg','kg'],['lb','lb']]}/></div>
+        <div class="field inline"><span>Rest timer after each set</span><${Seg} label="Rest timer" value=${p.restOn} set=${k => mut(S => { S.profile.restOn = k; })} options=${[[true,'On'],[false,'Off']]}/></div><div class="field inline"><span>Rest timer sound</span><${Seg} label="Sound" value=${p.sound} set=${k => mut(S => { S.profile.sound = k; })} options=${[[true,'On'],[false,'Off']]}/></div></section>`;
+}
+function Data({solo}) {
+  const S = get(), t = C.today(), file = useRef();
+  if (window.WORKFIT_DEMO) return html`<section class="card"><p class="note">In the real app this is where you save a backup, restore one, export your sets or erase everything. It is switched off in this preview.</p></section>`;
+  return html`<section class="card">${!solo && html`<h2>Your data</h2>`}<p class="note">Everything stays on this device. Save a backup now and then, and use it to move to a new phone.</p><div class="row two"><button class="btn quiet" onClick=${() => save('workfit-backup-'+t+'.json',JSON.stringify({...S,active:null}),'application/json')}>Save backup</button><button class="btn quiet" onClick=${() => file.current.click()}>Restore</button></div><button class="btn quiet wide" onClick=${() => save('workfit-sets-'+t+'.csv',csv(S),'text/csv')}>Export sets as a spreadsheet file</button><input ref=${file} id="impfile" type="file" accept=".json,application/json" hidden onChange=${e => restore(e,solo)}/>
+        ${isDemo ? html`<button class="link" onClick=${leaveDemo}>Leave sample data</button>` : html`<button class="link" onClick=${enterDemo}>Look around with sample data</button><button class="link bad" onClick=${() => ask('Erase everything?','All workouts, sports, goals and settings on this device will be deleted. Save a backup first if you may want them back.','Erase',() => { if (solo) close(); wipe(); })}>Erase all data</button>`}</section>`;
+}
+const synced = f => f.last ? (m => m<1?'just now':m<60?m+' min ago':m<1440?Math.floor(m/60)+' h ago':C.fmtDate(C.iso(new Date(f.last))))(Math.floor((Date.now()-f.last)/6e4)) : null;
+// Phone only: Fitbit at a glance with its sync button. The rest opens in a sheet.
+function FitBox() {
+  const f = get().fit, st = F.status(), ago = synced(f), see = setup => open(Fit,{title:'Fitbit',solo:true,setup});
+  return html`<section class="ptile fb"><button class="pt" onClick=${() => see(false)}>Fitbit<${Icon} n="right" s="16"/></button><small class=${st.err?'bad':''} role="status">${st.busy?'Syncing':st.err?'Sync problem, tap for details':ago?'Synced '+ago:f.clientId?'Ready to connect':'Not set up yet'}</small>
+    <button class="btn" disabled=${!!st.busy||isDemo} onClick=${() => f.clientId ? F.sync() : see(true)}>${f.clientId||isDemo?(ago?'Sync now':'Connect'):'Set up'}</button></section>`;
 }
 let promptEv = null; addEventListener('beforeinstallprompt',e => { e.preventDefault(); promptEv = e; });
 function Install() { if (window.WORKFIT_DEMO || matchMedia('(display-mode:standalone)').matches || navigator.standalone) return null; const ios = /iP(hone|ad|od)/.test(navigator.userAgent);
@@ -254,11 +274,11 @@ function Goals() {
     <h3>Lift goals</h3><p class="note">Measured by estimated one-rep max, so you never have to test a true max.</p><ul class="plain tall2">${G.lifts.map((l,i) => html`<li key=${l.ex}><span>${C.exOf(S,l.ex).name}</span><div class="liftg"><${Step} label=${'goal for '+C.exOf(S,l.ex).name} value=${k(l.kg)} by=${u==='lb'?5:2.5} min=${2.5} max=${1500} fmt=${v => v+' '+u} set=${v => up(g => { g.lifts[i].kg = C.fromU(S,v); })}/><button class="round" aria-label="Remove goal" onClick=${() => up(g => { g.lifts.splice(i,1); })}><${Icon} n="trash" s="20"/></button></div></li>`)}</ul><button class="btn quiet wide" onClick=${add}><${Icon} n="plus"/>Add a lift goal</button>
     <h3>Weekly sets per muscle</h3><div class="levels">${LEVELS.map(l => html`<button key=${l.k} aria-pressed=${G.level===l.k} onClick=${() => mut(S => { S.goals.level = l.k; S.targets = {}; })}><b>${l.n}</b><small>${l.d}</small></button>`)}</div><p class="note">${Object.keys(S.targets).length?`You set your own target for ${plural(Object.keys(S.targets).length,'muscle')}. Picking a level resets them.`:'Tap any muscle on the map to give it its own target.'}</p>`;
 }
-function Fit() {
-  const S = get(), f = S.fit, [,re] = useState(0), st = F.status(), [guide,setG] = useState(false), uri = F.redirectUri();
-  const ago = f.last ? (m => m<1?'just now':m<60?m+' min ago':m<1440?Math.floor(m/60)+' h ago':C.fmtDate(C.iso(new Date(f.last))))(Math.floor((Date.now()-f.last)/6e4)) : null;
+function Fit({solo,setup}) {
+  const S = get(), f = S.fit, [,re] = useState(0), st = F.status(), [guide,setG] = useState(!!setup), uri = F.redirectUri();
+  const ago = synced(f);
   const copy = () => navigator.clipboard.writeText(uri).then(() => toast('Address copied.'),() => toast('Select the address and copy it.'));
-  return html`<section class="card fitc" id="fitbit"><div class="sh2"><h2>Fitbit</h2>${ago && html`<small>Synced ${ago}</small>`}</div>
+  return html`<section class="card fitc" id="fitbit"><div class="sh2">${!solo && html`<h2>Fitbit</h2>`}${ago && html`<small>Synced ${ago}</small>`}</div>
     ${isDemo && html`<p class="note">You are looking at sample data. Leave it to connect your own Fitbit.</p>`}
     ${st.err && html`<p class="err" role="alert">${st.err}</p>`}
     ${f.clientId ? html`<p class="note">${st.busy?st.busy:ago?`Brings in steps, sleep, resting heart rate, weight and recorded sports. ${st.last||''}`:'Ready. Tap to sign in with the Google account your Fitbit uses.'}</p><div class="row two"><button class="btn" disabled=${!!st.busy||isDemo} onClick=${() => F.sync()}>${st.busy?'Syncing':ago?'Sync now':'Connect Fitbit'}</button><button class="btn quiet" onClick=${() => setG(!guide)}>${guide?'Hide setup':'Setup'}</button></div>`
