@@ -13,7 +13,7 @@ function glass(cv,start) {
   const c = cv.getContext('2d'), h = new Float32Array(N), v = new Float32Array(N), drops = [], bubbles = [];
   const Q = getComputedStyle(cv).getPropertyValue('--water').trim().split(/\s+/); // the theme's water colours
   let level = shown, target = start/GLASSES, raf = 0, last = 0, t = 0, awake = 0, pourAt = -9, pourEnd = -9, shine = -9, party = false, away = false;
-  const size = () => { const d = Math.min(devicePixelRatio||1,3)*cv.clientWidth/120; cv.width = 120*d; cv.height = 176*d; c.setTransform(d,0,0,d,0,0); };
+  let D = 1; const size = () => { D = Math.min(devicePixelRatio||1,3)*cv.clientWidth/120; cv.width = 120*D; cv.height = 176*D; };
   const wave = (i,back) => { const u = i/(N-1), calm = Math.min(1,Math.max(0,(awake-t)/2)), a = back?h[N-1-i]*.55:h[i]; return Math.max(-9,Math.min(9,a))+calm*(Math.sin(u*5+t*2.3)*.75+Math.sin(u*9-t*3.1)*.4); };
   const kick = (at,f,w = 3) => { for (let i = 0; i<N; i++) v[i] += f*Math.exp(-(((i-at*(N-1))/w)**2)); };
   const hits = () => t>pourAt+.17 && t<pourEnd+.17;
@@ -32,7 +32,7 @@ function glass(cv,start) {
   const hull = () => { c.beginPath(); c.moveTo(CX-RT,TOP); c.lineTo(CX-RB-.6,BASE-3); c.quadraticCurveTo(CX-RB,BASE+4,CX,BASE+5); c.quadraticCurveTo(CX+RB,BASE+4,CX+RB+.6,BASE-3); c.lineTo(CX+RT,TOP); };
   const grad = (x0,y0,x1,y1,...s) => { const g = c.createLinearGradient(x0,y0,x1,y1); s.forEach(([o,k]) => g.addColorStop(o,k)); return g; };
   function draw() {
-    c.clearRect(0,0,120,176); const y = yOf(level), wet = level>.004, glow = Math.max(0,1-(t-shine)/1.6);
+    c.setTransform(D,0,0,D,0,0); c.clearRect(0,0,120,176); const y = yOf(level), wet = level>.004, glow = Math.max(0,1-(t-shine)/1.6);
     if (glow && shine>0) { c.save(); c.translate(CX,108); c.scale(1,1.12); const g = c.createRadialGradient(0,0,26,0,0,60); g.addColorStop(0,Q[12]+'bf'); g.addColorStop(.6,Q[12]+'4d'); g.addColorStop(1,Q[12]+'00'); c.globalAlpha = glow; c.fillStyle = g; c.fillRect(-60,-60,120,120); c.restore(); }
     hull(); c.fillStyle = grad(CX-RT,0,CX+RT,0,[0,'#ffffff24'],[.2,'#ffffff0a'],[.75,'#ffffff08'],[1,'#ffffff1f']); c.fill();
     c.beginPath(); c.ellipse(CX,TOP,RT,6.6,0,Math.PI,2*Math.PI); c.strokeStyle = '#dcecff66'; c.lineWidth = 1; c.stroke();
@@ -59,12 +59,12 @@ function glass(cv,start) {
   function loop(ms) { let dt = Math.min(.05,(ms-last)/1000||.016); last = ms; for (; dt>0; dt -= 1/120) step(Math.min(dt,1/120)); draw(); raf = busy() && !away?requestAnimationFrame(loop):0; }
   const wake = s => { awake = Math.max(awake,t+s); if (!raf && !away) { last = performance.now(); raf = requestAnimationFrame(loop); } };
   const eye = new IntersectionObserver(([e]) => { away = !e.isIntersecting; if (!away) wake(1.5); }); eye.observe(cv);
-  const fit = () => { size(); draw(); }; fit(); addEventListener('resize',fit); if (still()) { level = shown = target; draw(); } else wake(3);
+  const fit = () => { size(); draw(); }; fit(); addEventListener('resize',fit); cv.addEventListener('contextrestored',fit); if (still()) { level = shown = target; draw(); } else wake(3);
   return {
     to(n) { const next = n/GLASSES, up = next>target; target = next; party = up && n===GLASSES; if (still()) { level = shown = target; draw(); return; }
       if (up) { if (t>pourEnd) pourAt = t; pourEnd = t+.5; } else { pourEnd = Math.min(pourEnd,t); for (let i = 0; i<N; i++) v[i] += (i/(N-1)-.5)*95; } wake(5); },
     poke(x) { if (still()) return; kick(x,level>.02?-55:0,3); if (level>.02) splash(3,75); wake(4); },
-    stop() { cancelAnimationFrame(raf); eye.disconnect(); removeEventListener('resize',fit); }
+    stop() { cancelAnimationFrame(raf); eye.disconnect(); removeEventListener('resize',fit); cv.removeEventListener('contextrestored',fit); }
   };
 }
 

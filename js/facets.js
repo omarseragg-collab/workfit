@@ -6,9 +6,9 @@ const rnd = n => { const x = Math.sin(n*127.1)*43758.5453; return x-Math.floor(x
 
 export function facets(cv) {
   const c = cv.getContext('2d'), still = matchMedia('(prefers-reduced-motion:reduce)'), waves = [], to = {x:.72,y:.12}, at = {x:.72,y:.12};
-  let W = 0, H = 0, g = 60, cols = 0, rows = 0, P = [], raf = 0, touched = -1e9;
+  let W = 0, H = 0, D = 1, g = 60, cols = 0, rows = 0, P = [], raf = 0, touched = -1e9;
   const size = () => {
-    W = cv.clientWidth; H = cv.clientHeight; const d = Math.min(devicePixelRatio||1,1.5); cv.width = W*d; cv.height = H*d; c.setTransform(d,0,0,d,0,0);
+    W = cv.clientWidth; H = cv.clientHeight; D = Math.min(devicePixelRatio||1,1.5); cv.width = W*D; cv.height = H*D;
     g = Math.max(58,Math.min(118,Math.sqrt(W*H/105))); cols = Math.ceil(W/g)+3; rows = Math.ceil(H/g)+3; P = [];
     for (let j = 0; j<rows; j++) for (let i = 0; i<cols; i++) P.push({bx:(i-1+(j%2)*.5+(rnd(i*7+j*31)-.5)*.62)*g,by:(j-1+(rnd(i*13+j*17+5)-.5)*.62)*g,f:rnd(i+j*57)*6.28,x:0,y:0,z:0});
     draw(performance.now());
@@ -22,6 +22,8 @@ export function facets(cv) {
     c.fillStyle = c.strokeStyle = RAMP[Math.max(0,Math.min(96,Math.round(s*96)))]; c.beginPath(); c.moveTo(a.x,a.y); c.lineTo(b.x,b.y); c.lineTo(d.x,d.y); c.closePath(); c.fill(); c.stroke();
   };
   function draw(ms) {
+    // The browser can reset the canvas at any time (graphics driver restart), which drops the scale. So set it on every frame.
+    c.setTransform(D,0,0,D,0,0);
     const t = ms/1000, idle = ms-touched>2600; if (idle) { to.x = .5+.46*Math.sin(t*.23+1); to.y = .3+.3*Math.sin(t*.31+4); }
     at.x += (to.x-at.x)*.035; at.y += (to.y-at.y)*.035;
     while (waves.length && t-waves[0].t>3) waves.shift();
@@ -36,6 +38,6 @@ export function facets(cv) {
   }
   const loop = ms => { draw(ms); raf = requestAnimationFrame(loop); }, start = () => { cancelAnimationFrame(raf); still.matches ? draw(4000) : raf = requestAnimationFrame(loop); };
   const move = e => { to.x = e.clientX/Math.max(1,W); to.y = e.clientY/Math.max(1,H); touched = performance.now(); };
-  size(); start(); addEventListener('resize',size); addEventListener('pointermove',move,{passive:true}); addEventListener('pointerdown',move,{passive:true}); still.addEventListener('change',start);
-  return {pulse:(x,y) => { if (!still.matches) waves.push({x,y,t:performance.now()/1000}); },stop:() => { cancelAnimationFrame(raf); removeEventListener('resize',size); removeEventListener('pointermove',move); removeEventListener('pointerdown',move); still.removeEventListener('change',start); }};
+  size(); start(); cv.addEventListener('contextrestored',start); addEventListener('resize',size); addEventListener('pointermove',move,{passive:true}); addEventListener('pointerdown',move,{passive:true}); still.addEventListener('change',start);
+  return {pulse:(x,y) => { if (!still.matches) waves.push({x,y,t:performance.now()/1000}); },stop:() => { cancelAnimationFrame(raf); cv.removeEventListener('contextrestored',start); removeEventListener('resize',size); removeEventListener('pointermove',move); removeEventListener('pointerdown',move); still.removeEventListener('change',start); }};
 }
