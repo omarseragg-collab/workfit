@@ -1,8 +1,8 @@
 // The four tabs: Home, Week, Progress and Me.
-import {html,useState,useRef,Icon,open,swap,close,toast,ask,Seg,Step,Bar,Num,BodyMap,Scale,Empty,Ring,DotRings} from './ui.js';
-import {get,mut,wipe,replace,normalise,isDemo,leaveDemo,enterDemo} from './store.js';
+import {html,useState,useRef,useNarrow,Icon,open,swap,close,toast,ask,Seg,Step,Bar,Num,BodyMap,Scale,Empty,Ring,DotRings} from './ui.js';
+import {get,mut,poke,wipe,replace,normalise,isDemo,leaveDemo,enterDemo} from './store.js';
 import {MUSCLES,MIDS,LEVELS,SPORTS,DAYS,THEMES,TEMPLATES,KIT} from './data.js';
-import {Columns,Line,DayGrid,Legend} from './charts.js';
+import {Columns,Line,Spark,DayGrid,Legend} from './charts.js';
 import {begin,beginPast,Past,Activity,Weigh,WorkoutView,Picker,ExHistory} from './log.js';
 import {parse,apply} from './quick.js';
 import {Water} from './water.js';
@@ -143,33 +143,66 @@ export function Progress({go}) {
   if (!S.workouts.length && !S.activities.length && !S.weights.length) return html`<div class="prog"><header class="ph"><h1>Progress</h1></header><${Empty} title="Your trends will grow here" text="Log a workout or a sport and this page fills with your strength, balance and training time."><button class="btn" onClick=${() => begin(null)}>Start a workout</button>${!isDemo && html`<button class="link" onClick=${enterDemo}>See it with sample data</button>`}<//></div>`;
   const first = [S.workouts[0],S.activities[0]].filter(Boolean).map(x => x.date).sort()[0]||t, had = first<=pf, delta = (a,b) => !had ? '' : a===b ? 'same as before' : `${C.num(Math.abs(a-b),0)} ${a>b?'more':'fewer'} than before`;
   const weeks = Array.from({length:wk},(_,i) => C.add(from,i*7)), hrs = m => { const g = C.inRange(S.workouts,m,C.add(m,6)).reduce((a,w) => a+C.mins(w),0)/60, s = C.inRange(S.activities,m,C.add(m,6)).reduce((a,x) => a+x.mins,0)/60; return {label:C.fmtDate(m),tip:'Week of '+C.fmtDate(m),v:[g,s]}; }, time = weeks.map(hrs);
-  const span = Math.max(1,Math.min(wk,Math.floor(C.diff(C.monday(first),mon)/7)+1)), cov = C.tally(S,W.flatMap(w => w.items)), keys = [{n:'Gym',c:'var(--g)'},{n:'Sport',c:'var(--sport)'}], hf = v => C.dur(v*60);
+  const span = Math.max(1,Math.min(wk,Math.floor(C.diff(C.monday(first),mon)/7)+1)), keys = [{n:'Gym',c:'var(--g)'},{n:'Sport',c:'var(--sport)'}], hf = v => C.dur(v*60);
   const prs = W.flatMap(w => C.records(S,w).map(p => ({...p,date:w.date}))).reverse(), better = new Set(prs.map(p => p.ex)).size, sk = C.streak(S), sportH = A.reduce((a,x) => a+x.mins,0), pSport = PA.reduce((a,x) => a+x.mins,0);
   const gridFrom = C.add(mon,-7*25), cells = Array.from({length:26*7},(_,i) => { const d = C.add(gridFrom,i); if (d>t) return null; const w = S.workouts.filter(x => x.date===d), a = S.activities.filter(x => x.date===d); return {k:(w.length?1:0)+(a.length?2:0),tip:[C.fmtDate(d,{weekday:'short',day:'numeric',month:'short'}),[...w.map(x => x.name),...a.map(x => SPORTS[x.sport].n)].join(', ')||'Rest']}; }).filter(Boolean), months = []; for (let c = 0; c<26; c++) { const d = C.parse(C.add(gridFrom,c*7)); if (d.getDate()<=7 && c<25) months.push({c,n:d.toLocaleDateString(undefined,{month:'short'})}); }
   const hist = [...S.workouts.map(w => ({d:w.date,kind:'gym',x:w})),...S.activities.map(a => ({d:a.date,kind:'sport',x:a}))]
-    .sort((a,b) => b.d.localeCompare(a.d) || (b.x.start||0)-(a.x.start||0)), [show,setShow] = useState(8), wd = S.weights.filter(w => w.date>=from);
+    .sort((a,b) => b.d.localeCompare(a.d) || (b.x.start||0)-(a.x.start||0)), [more,setShow] = useState(0), phone = useNarrow(), show = more||(phone?3:8);
   return html`<div class="prog"><header class="ph"><div><h1>${sk>1?`${sk} weeks in a row on goal`:better?`${plural(better,'lift')} improved in ${RANGES[wk]}`:'Progress'}</h1></div><${Seg} label="Period" value=${wk} set=${setWk} options=${[[4,'4 weeks'],[12,'12 weeks'],[52,'1 year']]}/></header>
     <dl class="stats four"><div><dt>Workouts</dt><dd>${W.length}</dd><dd class="sub">${delta(W.length,PW.length)}</dd></div><div><dt>Working sets</dt><dd>${W.reduce((a,w) => a+C.setCount(w.items),0)}</dd><dd class="sub">${delta(W.reduce((a,w) => a+C.setCount(w.items),0),PW.reduce((a,w) => a+C.setCount(w.items),0))}</dd></div><div><dt>Lifts improved</dt><dd>${better}</dd><dd class="sub">${prs[0]?'Latest: '+C.exOf(S,prs[0].ex).name:'New bests show here'}</dd></div><div><dt>Sport</dt><dd>${C.dur(sportH)}</dd><dd class="sub">${had?(sportH===pSport?'same as before':`${C.dur(Math.abs(sportH-pSport))} ${sportH>pSport?'more':'less'} than before`):plural(A.length,'session')}</dd></div></dl>
     <div class="cols"><section class="card"><h2>Training time each week</h2><${Legend} keys=${keys}/><${Columns} title="Training time each week" data=${time} keys=${keys} fmt=${hf} axis=${v => C.num(v)+'h'}/><${Table} head=${['Week of','Gym','Sport']} rows=${time.map(d => [d.label,hf(d.v[0]),hf(d.v[1])])}/></section>
-      <${Strength} from=${from}/>
-      <section class="card"><h2>Muscle balance</h2><p class="note">Average weekly sets against your target, over ${plural(span,'week')}.</p><ul class="bal">${MIDS.map(m => ({m,v:(cov[m]||0)/span,t:C.target(S,m)})).sort((a,b) => b.v/b.t-a.v/a.t).map(({m,v,t}) => html`<li key=${m}><button onClick=${() => open(Muscle,{title:MUSCLES[m].n,m,from:C.add(C.today(),-6)})}><span>${nm(m)}</span><div class="btrack"><i style=${`width:${Math.min(100,v/t*66.67)}%`} class=${v>=t?'ok':''}></i><u></u></div><b class="tn">${C.num(v)}<small>/${t}</small></b></button></li>`)}</ul><p class="note">The upright line marks each target.</p></section>
+      ${phone ? html`<${Tiles} from=${from} span=${span} go=${go}/>` : html`<${Strength} from=${from}/><${Balance} from=${from} span=${span}/>`}
       <section class="card"><h2>Last six months</h2><${Legend} keys=${keys}/><${DayGrid} title="Training days in the last six months" cells=${cells} months=${months}/></section>
-      <section class="card"><div class="sh2"><h2>Body weight</h2><button class="btn quiet small" onClick=${() => open(Weigh,{title:'Log body weight'})}>Log</button></div>${wd.length ? html`<${Line} title="Body weight" color="var(--g)" data=${wd.map(w => ({x:C.diff(from,w.date),v:C.toU(S,w.kg),tip:C.fmtDate(w.date)}))} fmt=${v => C.num(v)+' '+S.profile.unit} axis=${v => C.num(v)} goal=${S.goals.weight?{v:C.toU(S,S.goals.weight),n:'Goal '+C.wt(S,S.goals.weight)}:null}/><${Table} head=${['Day','Weight']} rows=${wd.map(w => [C.fmtDate(w.date),C.wt(S,w.kg)+' '+S.profile.unit])}/>` : html`<p class="note">Log your weight now and then to see the trend.</p>`}</section>
-      <${FitTrends} from=${from} go=${go}/></div>
+      ${!phone && html`<${Weight} from=${from}/><${FitTrends} from=${from} go=${go}/>`}</div>
     <section class="sec"><h2>History</h2><ul class="hist">${hist.slice(0,show).map(({d,kind,x}) => html`<li key=${x.id}><button onClick=${() => view(x,kind)}><i class=${kind}><${Icon} n=${kind==='gym'?'gym':x.sport} s="20"/></i><span><b>${kind==='gym'?x.name:SPORTS[x.sport].n}</b><small>${C.fmtDate(d,{weekday:'short',day:'numeric',month:'short'})}</small></span><em>${kind==='gym'?plural(C.setCount(x.items),'set'):C.dur(x.mins)}</em></button></li>`)}</ul>${hist.length>show && html`<button class="btn quiet wide" onClick=${() => setShow(show+20)}>Show more</button>`}</section></div>`;
 }
 const Table = ({head,rows}) => html`<details class="tbl"><summary>Show the numbers</summary><div class="scroll" tabindex="0" role="region" aria-label="Numbers"><table><thead><tr>${head.map(h => html`<th key=${h}>${h}</th>`)}</tr></thead><tbody>${[...rows].reverse().map((r,i) => html`<tr key=${i}>${r.map((c,k) => html`<td key=${k}>${c}</td>`)}</tr>`)}</tbody></table></div></details>`;
-function Strength({from}) {
-  const S = get(), n = {}; S.workouts.forEach(w => new Set(w.items.map(i => i.ex)).forEach(x => { n[x] = (n[x]||0)+1; })); const ids = Object.keys(n).sort((a,b) => n[b]-n[a] || C.exOf(S,a).name.localeCompare(C.exOf(S,b).name)), [pick,set] = useState(null), id = pick && n[pick] ? pick : (S.goals.lifts.find(l => n[l.ex])||{}).ex||ids.find(x => C.exOf(S,x).kit==='bar')||ids[0]; if (!id) return null;
+// What each part of Progress shows, shared by the full charts and the small boxes on phones.
+let lift = null;
+function strength(S,from) {
+  const n = {}; S.workouts.forEach(w => new Set(w.items.map(i => i.ex)).forEach(x => { n[x] = (n[x]||0)+1; })); const ids = Object.keys(n).sort((a,b) => n[b]-n[a] || C.exOf(S,a).name.localeCompare(C.exOf(S,b).name)), id = lift && n[lift] ? lift : (S.goals.lifts.find(l => n[l.ex])||{}).ex||ids.find(x => C.exOf(S,x).kit==='bar')||ids[0]; if (!id) return null;
   const e = C.exOf(S,id), data = S.workouts.filter(w => w.date>=from).map(w => { let b = null; w.items.filter(i => i.ex===id).forEach(i => C.work(i).forEach(s => { const v = C.score(e,s); if (v && (!b || v>b.v)) b = {v,s}; })); return b && {x:C.diff(from,w.date),v:e.mode?+b.s.r:C.toU(S,b.v),tip:C.fmtDate(w.date),more:e.mode==='time'?'':'Best set '+C.setText(S,e,b.s)}; }).filter(Boolean), g = S.goals.lifts.find(l => l.ex===id), d = data.length>1 ? data[data.length-1].v-data[0].v : 0, u = e.mode==='time'?'s':e.mode?'reps':S.profile.unit;
-  return html`<section class="card"><div class="sh2"><h2>Strength</h2><select id="strex" aria-label="Exercise" value=${id} onChange=${x => set(x.target.value)}>${ids.map(x => html`<option key=${x} value=${x} selected=${x===id}>${C.exOf(S,x).name}</option>`)}</select></div><p class="note">${e.mode?'Best set each session':'Estimated one-rep max'}${Math.abs(d)>=.5?`, ${d>0?'up':'down'} ${C.num(Math.abs(d))} ${u}`:''}</p>
-    ${data.length ? html`<${Line} title=${'Strength on '+e.name} data=${data} fmt=${v => C.num(v)+' '+u} axis=${v => C.num(v)} goal=${g && !e.mode?{v:C.toU(S,g.kg),n:'Goal '+C.wt(S,g.kg)}:null}/><${Table} head=${['Day','Best','Set']} rows=${data.map(x => [x.tip,C.num(x.v)+' '+u,x.more.replace('Best set ','')])}/>` : html`<p class="note">No sessions with this exercise in the period.</p>`}</section>`;
+  return {ids,id,e,data,g,d,u};
+}
+const balance = (S,from,span) => { const cov = C.tally(S,C.inRange(S.workouts,from,C.today()).flatMap(w => w.items)); return MIDS.map(m => ({m,v:(cov[m]||0)/span,t:C.target(S,m)})).sort((a,b) => b.v/b.t-a.v/a.t); };
+const change = (S,l) => { const d = C.toU(S,l[l.length-1].kg)-C.toU(S,l[0].kg); return Math.abs(d)<.05 ? 'No change' : `${d>0?'Up':'Down'} ${C.num(Math.abs(d))} ${S.profile.unit}`; };
+const average = l => l.length ? l.reduce((a,b) => a+b,0)/l.length : 0;
+const FIT = {steps:{n:'Steps',f:v => Math.round(v).toLocaleString(),q:1,axis:v => v>=1000?C.num(v/1000)+'K':v},sleep:{n:'Sleep',f:v => C.dur(v*60),q:60,axis:v => C.num(v)+'h'},rhr:{n:'Resting heart rate',f:v => Math.round(v)+' bpm',q:1,axis:v => C.num(v)}};
+const fitDays = (S,k,from) => Object.keys(S.fit.days).filter(d => d>=from && d<=C.today() && S.fit.days[d][k]).sort().map(d => ({x:C.diff(from,d),v:S.fit.days[d][k]/FIT[k].q,tip:C.fmtDate(d)}));
+
+function Tiles({from,span,go}) {
+  const S = get(), T = [], add = (n,big,sub,on,pic) => T.push({n,big,sub,on,pic}), st = strength(S,from), wd = S.weights.filter(w => w.date>=from), last = S.weights[S.weights.length-1], bal = balance(S,from,span), low = bal[bal.length-1], fit = k => { const l = fitDays(S,k,from); return l.length>1 && l; };
+  const line = (l,c) => l.length>1 && html`<${Spark} data=${l} color=${c||'var(--g)'}/>`, sheet = (comp,title,more) => () => open(comp,{title,from,solo:true,...more});
+  if (st) add('Strength',st.data.length?C.num(st.data[st.data.length-1].v)+' '+st.u:'None yet',[st.e.name,!st.data.length?'in this period':Math.abs(st.d)>=.5?`${st.d>0?'up':'down'} ${C.num(Math.abs(st.d))} ${st.u}`:st.data.length<2?'1 session':'holding steady'],sheet(Strength,'Strength'),line(st.data));
+  add('Body weight',last?C.wt(S,last.kg)+' '+S.profile.unit:'Not set',!last?['Tap to add it']:[wd.length>1?change(S,wd).toLowerCase():'Logged '+C.fmtDate(last.date),S.goals.weight?'goal '+C.wt(S,S.goals.weight)+' '+S.profile.unit:''],last?sheet(Weight,'Body weight'):() => open(Weigh,{title:'Log body weight'}),line(wd.map(w => ({x:C.diff(from,w.date),v:w.kg}))));
+  add('Muscle balance',html`${bal.filter(b => b.v>=b.t).length}<i> of ${bal.length}</i>`,['on target',low.v<low.t?nm(low.m)+' furthest behind':''],sheet(Balance,'Muscle balance',{span,tall:true}),html`<span class="mb" aria-hidden="true">${bal.map(b => html`<i key=${b.m} class=${b.v>=b.t?'ok':''} style=${`height:${Math.max(8,Math.min(100,b.v/b.t*66.67))}%`}></i>`)}</span>`);
+  const H = fit('rhr'), P = fit('steps'), Z = fit('sleep'), av = l => average(l.map(x => x.v));
+  if (H) add('Resting heart',FIT.rhr.f(H[H.length-1].v),['latest','average '+FIT.rhr.f(av(H))],sheet(FitChart,FIT.rhr.n,{k:'rhr'}),line(H));
+  if (P) add('Steps',FIT.steps.f(av(P)),['a day on average'],sheet(FitChart,FIT.steps.n,{k:'steps'}),line(P));
+  if (Z) add('Sleep',FIT.sleep.f(av(Z)),['a night on average'],sheet(FitChart,FIT.sleep.n,{k:'sleep'}),line(Z));
+  return html`<div class="ptiles">${T.map(t => html`<button key=${t.n} class="ptile" onClick=${t.on}><span class="pt">${t.n}<${Icon} n="right" s="16"/></span><b class="tn">${t.big}</b>${t.sub.filter(Boolean).map(x => html`<small key=${x}>${x}</small>`)}${t.pic}</button>`)}</div>${!H && !P && !Z && html`<${FitTrends} from=${from} go=${go}/>`}`;
+}
+function Strength({from,solo}) {
+  const S = get(), st = strength(S,from); if (!st) return null; const {ids,id,e,data,g,d,u} = st;
+  return html`<section class="card"><div class="sh2">${!solo && html`<h2>Strength</h2>`}<select id="strex" aria-label="Exercise" value=${id} onChange=${x => { lift = x.target.value; poke(); }}>${ids.map(x => html`<option key=${x} value=${x} selected=${x===id}>${C.exOf(S,x).name}</option>`)}</select></div><p class="note">${e.mode?'Best set each session':'Estimated one-rep max'}${Math.abs(d)>=.5?`, ${d>0?'up':'down'} ${C.num(Math.abs(d))} ${u}`:''}</p>
+    ${data.length ? html`<${Line} title=${'Strength on '+e.name} H=${solo?240:180} data=${data} fmt=${v => C.num(v)+' '+u} axis=${v => C.num(v)} goal=${g && !e.mode?{v:C.toU(S,g.kg),n:'Goal '+C.wt(S,g.kg)}:null}/><${Table} head=${['Day','Best','Set']} rows=${data.map(x => [x.tip,C.num(x.v)+' '+u,x.more.replace('Best set ','')])}/>` : html`<p class="note">No sessions with this exercise in the period.</p>`}</section>`;
+}
+function Balance({from,span,solo}) {
+  const S = get();
+  return html`<section class="card">${!solo && html`<h2>Muscle balance</h2>`}<p class="note">Average weekly sets against your target, over ${plural(span,'week')}.</p><ul class="bal">${balance(S,from,span).map(({m,v,t}) => html`<li key=${m}><button onClick=${() => open(Muscle,{title:MUSCLES[m].n,m,from:C.add(C.today(),-6)})}><span>${nm(m)}</span><div class="btrack"><i style=${`width:${Math.min(100,v/t*66.67)}%`} class=${v>=t?'ok':''}></i><u></u></div><b class="tn">${C.num(v)}<small>/${t}</small></b></button></li>`)}</ul><p class="note">The upright line marks each target.</p></section>`;
+}
+function Weight({from,solo}) {
+  const S = get(), wd = S.weights.filter(w => w.date>=from);
+  return html`<section class="card"><div class="sh2">${solo ? html`<p class="note">${wd.length>1?change(S,wd):'Your trend shows after two entries.'}</p>` : html`<h2>Body weight</h2>`}<button class="btn quiet small" onClick=${() => open(Weigh,{title:'Log body weight'})}>Log</button></div>${wd.length ? html`<${Line} title="Body weight" H=${solo?240:180} color="var(--g)" data=${wd.map(w => ({x:C.diff(from,w.date),v:C.toU(S,w.kg),tip:C.fmtDate(w.date)}))} fmt=${v => C.num(v)+' '+S.profile.unit} axis=${v => C.num(v)} goal=${S.goals.weight?{v:C.toU(S,S.goals.weight),n:'Goal '+C.wt(S,S.goals.weight)}:null}/><${Table} head=${['Day','Weight']} rows=${wd.map(w => [C.fmtDate(w.date),C.wt(S,w.kg)+' '+S.profile.unit])}/>` : html`<p class="note">Log your weight now and then to see the trend.</p>`}</section>`;
+}
+function FitChart({k,from}) {
+  const l = fitDays(get(),k,from), {n,f,axis} = FIT[k]; if (!l.length) return null;
+  return html`<section class="card"><p class="note">Latest ${f(l[l.length-1].v)}, average ${f(average(l.map(x => x.v)))}</p><${Line} title=${n} plain H=${240} data=${l} fmt=${f} axis=${axis}/></section>`;
 }
 function FitTrends({from,go}) {
-  const S = get(), D = S.fit.days, t = C.today(), ds = Object.keys(D).filter(d => d>=from && d<=t).sort(), avg = l => l.length?l.reduce((a,b) => a+b,0)/l.length:0;
-  if (!ds.length) return html`<section class="card"><h2>Fitbit trends</h2><p class="note">Connect your Fitbit to see steps, sleep and resting heart rate next to your training.</p><button class="btn quiet" onClick=${() => go('me')}>Connect Fitbit</button></section>`;
-  const row = (k,n,f,q = 1,axis = v => C.num(v)) => { const l = ds.filter(d => D[d][k]).map(d => ({x:C.diff(from,d),v:D[d][k]/q,tip:C.fmtDate(d)})); return l.length>1 && html`<div key=${k}><h3>${n}</h3><small>Latest ${f(l[l.length-1].v)}, average ${f(avg(l.map(x => x.v)))}</small><${Line} title=${n} plain H=${124} data=${l} fmt=${f} axis=${axis}/></div>`; };
-  return html`<section class="card"><h2>Fitbit trends</h2>${row('steps','Steps',v => Math.round(v).toLocaleString(),1,v => v>=1000?C.num(v/1000)+'K':v)}${row('sleep','Sleep',v => C.dur(v*60),60,v => C.num(v)+'h')}${row('rhr','Resting heart rate',v => Math.round(v)+' bpm')}</section>`;
+  const S = get(), t = C.today();
+  if (!Object.keys(S.fit.days).some(d => d>=from && d<=t)) return html`<section class="card"><h2>Fitbit trends</h2><p class="note">Connect your Fitbit to see steps, sleep and resting heart rate next to your training.</p><button class="btn quiet" onClick=${() => go('me')}>Connect Fitbit</button></section>`;
+  return html`<section class="card"><h2>Fitbit trends</h2>${Object.keys(FIT).map(k => { const l = fitDays(S,k,from), {n,f,axis} = FIT[k]; return l.length>1 && html`<div key=${k}><h3>${n}</h3><small>Latest ${f(l[l.length-1].v)}, average ${f(average(l.map(x => x.v)))}</small><${Line} title=${n} plain H=${124} data=${l} fmt=${f} axis=${axis}/></div>`; })}</section>`;
 }
 
 /* ---------- Me ---------- */

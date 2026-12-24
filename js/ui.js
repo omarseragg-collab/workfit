@@ -42,6 +42,7 @@ const later = () => setTimeout(settle,0); later();
 export function open(comp,props = {},full) { stack.push({id:++seq,comp,props,full}); poke(); later(); }
 export function swap(comp,props = {},full) { const t = live().pop(); if (!t) return open(comp,props,full); stack.splice(stack.indexOf(t),1,{id:++seq,comp,props,full}); poke(); later(); }
 export function close() { const t = live().pop(); if (t) { drop(t); later(); } }
+export const useNarrow = () => { const q = '(max-width:699px)', [n,set] = useState(() => matchMedia(q).matches); useEffect(() => { const m = matchMedia(q), f = () => set(m.matches); f(); m.addEventListener('change',f); return () => m.removeEventListener('change',f); },[]); return n; };
 export const topIs = c => { const t = live().pop(); return !!t && t.comp===c; };
 addEventListener('popstate',e => { depth = (e.state && e.state.o)||0; if (busy) { clearTimeout(busy); busy = 0; return later(); } while (live().length>depth) drop(live().pop()); later(); });
 addEventListener('keydown',e => { if (e.key==='Escape' && live().length) { e.preventDefault(); close(); } });

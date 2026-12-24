@@ -39,6 +39,13 @@ export function Line({data,color = 'var(--g)',fmt = x => x,axis = fmt,H = 180,go
     ${i!=null && html`<${Tip} x=${pts[i][0]} w=${w}><small>${data[i].tip}</small><div><b>${fmt(data[i].v)}</b></div>${data[i].more && html`<div>${data[i].more}</div>`}<//>`}`}</div>`;
 }
 
+// A small trend line with no axes. Long runs are averaged into 14 steps so the direction is easy to see.
+export function Spark({data,color}) {
+  const n = 14, l = data.length<=n ? data : Array.from({length:n},(_,i) => data.slice(Math.floor(i*data.length/n),Math.floor((i+1)*data.length/n))).map(g => ({x:g.reduce((a,d) => a+d.x,0)/g.length,v:g.reduce((a,d) => a+d.v,0)/g.length}));
+  const vs = l.map(d => d.v), lo = Math.min(...vs), hi = Math.max(...vs), x0 = l[0].x, x1 = l[l.length-1].x, pts = l.map(d => [100*(d.x-x0)/((x1-x0)||1),hi===lo?50:90-80*(d.v-lo)/(hi-lo)]), path = pts.map((p,i) => (i?'L':'M')+p.map(v => v.toFixed(1)).join(' ')).join('');
+  return html`<span class="spark" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d=${path+'L100 100L0 100Z'} fill=${color} opacity=".12"/><path d=${path} fill="none" stroke=${color} stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg><i style=${`top:${pts[pts.length-1][1]}%;background:${color}`}></i></span>`;
+}
+
 // cells: [{date, k:0 rest | 1 gym | 2 sport | 3 both, tip}] starting on a Monday
 export function DayGrid({cells,months,title}) {
   const [r,w] = useWidth(), cols = Math.ceil(cells.length/7), s = Math.min(20,(w-26)/cols), [i,set] = useState(null);
