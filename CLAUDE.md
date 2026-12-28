@@ -5,6 +5,7 @@ Installable web app with no build step and no server: a workout log built around
 ## Decisions already made by the owner
 - Home shows the body map first. Main aim is building muscle, four gym days, upper/lower.
 - Three themes: Dark slate (default), Orbit and Volt, chosen under Me, Theme. Volt is light: off-white page, black blocks, neon lime. Lime vanishes on off-white, so it only sits on black or under black; the black blocks redefine the colour variables locally. Orbit is charcoal, silver and violet from a picture the owner sent, split 60% main, 30% secondary, 10% loud: violet is only for actions, progress and the active tab, and the body map is silver. Forest was removed. Soft glass look: page gradient, see-through cards, thin outlines, light type, slim controls. Avoid anything bulky.
+- The owner uses an iPhone with the app installed. Keep the iPhone block at the end of app.css (date boxes, iOS 26 top blur). Do not change `apple-mobile-web-app-status-bar-style`: it only applies after deleting and re-adding the icon, and that can erase the data.
 - On phones Me is one screen: goals two per row, Fitbit and theme side by side, and Training and Your data open in sheets (`solo` prop).
 - On phones Home pairs its boxes below the body map (`.ptiles`): water and this week, then needs work and Fitbit. The part above, down to the body map, is how the owner wants it.
 - On phones Progress shows small boxes (`Tiles` in screens.js) that open the full charts in a sheet; the owner finds long scrolling tiring. Wider screens show the full charts on the page.

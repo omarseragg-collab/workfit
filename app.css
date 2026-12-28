@@ -189,4 +189,10 @@ small,.note,.stats dt,.legend,.tbl,.rings em,.quick .chip,.strip li,.dayrow>*,.s
 .tab{grid-template-columns:30px 1fr;justify-items:start;align-items:center;gap:12px;min-height:48px;padding:0 13px;font-size:15px}.tab[aria-current]{background:var(--act);box-shadow:inset 0 0 0 1px var(--edge),0 4px 20px var(--glow)}@media(hover:hover){.tab:not([aria-current]):hover{background:var(--up);color:var(--ink)}}
 .plus{display:grid;grid-template-columns:30px 1fr;justify-items:start;align-items:center;gap:12px;min-height:48px;margin-top:12px;padding:0 13px;font-size:15px}
 .dock{inset:auto auto 20px 230px;width:360px;margin:0}.toastbox{inset:auto 0 24px 204px}}
+/* iPhone only. Safari sizes date and time boxes by its own rule and lets them spill over their neighbour, so take that styling off.
+   iOS 26 also blurs about the top 105px of an installed app, so headers start a little lower there. */
+@supports(-webkit-touch-callout:none){
+.field input:is([type=date],[type=time]){-webkit-appearance:none;appearance:none;display:block;max-width:100%;padding:0;text-align:center}input::-webkit-date-and-time-value{text-align:center;margin:0}
+@media(display-mode:standalone) and (orientation:portrait){.bar{padding-top:calc(32px + env(safe-area-inset-top))}.page{padding-top:calc(34px + env(safe-area-inset-top))}}
+}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important;scroll-behavior:auto!important}}
