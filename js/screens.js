@@ -6,6 +6,8 @@ import {Columns,Line,Spark,DayGrid,Legend} from './charts.js';
 import {begin,beginPast,Past,Activity,Weigh,WorkoutView,Picker,ExHistory} from './log.js';
 import {parse,apply} from './quick.js';
 import {Water} from './water.js';
+import {Planet} from './planet.js';
+import {Card} from './card.js';
 import * as F from './fitbit.js';
 import * as C from './calc.js';
 const plural = (n,a,b = a+'s') => n+' '+(n===1?a:b);
@@ -222,21 +224,28 @@ function FitTrends({from,go}) {
 
 /* ---------- Me ---------- */
 export const restore = async (e,solo) => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { const x = JSON.parse(await f.text()); if (!x || !Array.isArray(x.workouts)) throw 0; const n = normalise(x); ask('Replace everything?',`The backup holds ${plural(n.workouts.length,'workout')} and ${plural(n.activities.length,'activity','activities')}. It replaces what is on this device.`,'Restore backup',() => { n.active = null; replace(n); if (solo===true) close(); toast('Backup restored.'); }); } catch { toast('That file is not a Workfit backup.'); } };
-export function Me() {
-  const S = get(), p = S.profile, t = C.today(), mon = C.monday(t), u = p.unit, cw = C.curWeight(S), G = S.goals, week = C.sessions(S,mon,t), sp = C.inRange(S.activities,mon,t).length, fd = S.fit.days[t], phone = useNarrow(), edit = () => open(Goals,{title:'Your goals',tall:true});
+function goalList(S,edit) {
+  const t = C.today(), mon = C.monday(t), u = S.profile.unit, cw = C.curWeight(S), G = S.goals, week = C.sessions(S,mon,t), sp = C.inRange(S.activities,mon,t).length, fd = S.fit.days[t], phone = true;
   const goalRow = (n,v,of,txt,act,brief) => html`<li key=${n}><button onClick=${act}><span><b>${n}</b><small>${phone && brief || txt}</small></span><${Bar} v=${v} of=${of} label=${txt}/></button></li>`;
   const start = S.weights.length?S.weights[0].kg:null, wp = G.weight && cw && start!==G.weight ? Math.max(0,Math.min(1,(start-cw)/(start-G.weight))) : cw && cw===G.weight ? 1 : 0;
-  return html`<div class="me"><header class="ph who"><i class="ava">${(p.name.trim()[0]||'R').toUpperCase()}</i><div><input id="pname" class="ttl" aria-label="Your name" maxlength="40" placeholder="Your name" value=${p.name} onInput=${e => mut(S => { S.profile.name = e.target.value; })}/><p class="note">${plural(S.workouts.length,'workout')} and ${plural(S.activities.length,'sport session')} since ${C.fmtDate(S.since,{month:'long',year:'numeric'})}</p></div></header>
-    <div class="cols"><section class="card"><div class="sh2"><h2>Goals</h2><button class="btn quiet small" onClick=${edit}>Edit</button></div><ul class="goals">
-        ${goalRow('Gym this week',week,G.gym,`${week} of ${G.gym} sessions`,edit)}${goalRow('Sport this week',sp,G.sport,`${sp} of ${G.sport} sessions`,edit)}
+  return html`${goalRow('Gym this week',week,G.gym,`${week} of ${G.gym} sessions`,edit)}${goalRow('Sport this week',sp,G.sport,`${sp} of ${G.sport} sessions`,edit)}
         ${fd && goalRow('Steps today',fd.steps||0,G.steps,`${(fd.steps||0).toLocaleString()} of ${G.steps.toLocaleString()}`,edit)}
         ${G.weight && goalRow('Body weight',wp,1,cw?`${C.wt(S,cw)} ${u} now, goal ${C.wt(S,G.weight)} ${u}`:'Log your weight to start',() => open(Weigh,{title:'Log body weight'}),cw && `${C.wt(S,cw)}, goal ${C.wt(S,G.weight)} ${u}`)}
-        ${G.lifts.map(l => { const b = C.best(S,l.ex), v = b?b.v:0; return goalRow(C.exOf(S,l.ex).name,v-l.from*.9,l.kg-l.from*.9,`${C.wt(S,v)} of ${C.wt(S,l.kg)} ${u} estimated max`,() => open(ExHistory,{title:C.exOf(S,l.ex).name,id:l.ex}),`${C.wt(S,v)} of ${C.wt(S,l.kg)} ${u}`); })}</ul></section>
-      ${phone ? html`<div class="ptiles"><${FitBox}/><section class="ptile"><span class="pt">Theme</span><${Themes} small/></section>
-        <button class="ptile" onClick=${() => open(Training,{title:'Training',solo:true})}><span class="pt">Training<${Icon} n="right" s="16"/></span><small>Weights in ${u}</small><small>Rest timer ${p.restOn?'on':'off'}</small></button>
-        <button class="ptile" onClick=${() => open(Data,{title:'Your data',solo:true})}><span class="pt">Your data<${Icon} n="right" s="16"/></span><small>Kept on this device</small><small>Backup and restore</small></button></div>`
-        : html`<${Fit}/><section class="card"><h2>Theme</h2><${Themes}/></section><${Training}/>${!window.WORKFIT_DEMO && html`<${Data}/>`}`}
-      <${Install}/></div></div>`;
+        ${G.lifts.map(l => { const b = C.best(S,l.ex), v = b?b.v:0; return goalRow(C.exOf(S,l.ex).name,v-l.from*.9,l.kg-l.from*.9,`${C.wt(S,v)} of ${C.wt(S,l.kg)} ${u} estimated max`,() => open(ExHistory,{title:C.exOf(S,l.ex).name,id:l.ex}),`${C.wt(S,v)} of ${C.wt(S,l.kg)} ${u}`); })}`;
+}
+let idea = 'planet';
+function Looks() { return html`<${Themes}/>`; }
+function AllGoals({edit}) { return html`<ul class="goals">${goalList(get(),edit)}</ul><button class="btn quiet wide" onClick=${edit}>Edit goals</button>`; }
+export function Me() {
+  const S = get(), p = S.profile, t = C.today(), mon = C.monday(t), u = p.unit, cw = C.curWeight(S), G = S.goals, week = C.sessions(S,mon,t), sp = C.inRange(S.activities,mon,t).length, fd = S.fit.days[t], phone = useNarrow(), edit = () => open(Goals,{title:'Your goals',tall:true});
+  const start = S.weights.length?S.weights[0].kg:null, wp = G.weight && cw && start!==G.weight ? Math.max(0,Math.min(1,(start-cw)/(start-G.weight))) : cw && cw===G.weight ? 1 : 0, rows = goalList(S,edit);
+  const mini = [['Gym',week,G.gym,`${week}/${G.gym}`],['Sport',sp,G.sport,`${sp}/${G.sport}`],fd ? ['Steps',fd.steps||0,G.steps,fd.steps>=1e4?Math.round(fd.steps/1e3)+'k':C.num((fd.steps||0)/1e3)+'k'] : ['Weight',wp,1,cw?C.wt(S,cw):'–'],G.lifts.length ? (l => { const b = C.best(S,l.ex), v = b?b.v:0; return [C.exOf(S,l.ex).name.split(' ')[0],v-l.from*.9,l.kg-l.from*.9,C.wt(S,v,0)]; })(G.lifts[0]) : null].filter(Boolean);
+  const T = THEMES[S.theme]||THEMES.slate, st = F.status(), dock = [['Fitbit','watch',() => open(Fit,{title:'Fitbit',solo:true}),st.err?'bad':S.fit.last?'ok':''],['Theme',null,() => open(Looks,{title:'Theme'})],['Training','bar',() => open(Training,{title:'Training',solo:true})],['Data','safe',() => open(Data,{title:'Your data',solo:true})]];
+  return html`<div class="me two"><div class="idea"><${Seg} label="Idea to preview" value=${idea} set=${k => { idea = k; poke(); }} options=${[['planet','1. Planet'],['card','2. Player card']]}/></div>
+    <div class="mhero">${idea==='planet' ? html`<${Planet}/><input id="pname" class="ttl mid" aria-label="Your name" maxlength="40" placeholder="Your name" value=${p.name} onInput=${e => mut(S => { S.profile.name = e.target.value; })}/>
+      <button class="mini4" aria-label="Goals" onClick=${() => open(AllGoals,{title:'Goals',edit})}>${mini.map(([n,v,of,t]) => html`<span key=${n}><b>${t}</b><${Bar} v=${v} of=${of} label=""/><small>${n}</small></span>`)}</button>`
+      : html`<${Card} goals=${rows} edit=${edit}/>`}</div>
+    <div class="dock4">${dock.map(([n,ic,on,k]) => html`<button key=${n} onClick=${on}><i class=${k||''}>${ic ? html`<${Icon} n=${ic}/>` : html`<span class="tri" style=${`background:radial-gradient(circle 30px at 20% 72%,${T.c[0]} 53.6%,${T.c[1]} 54.6% 74.7%,${T.c[2]} 75.8%)`}></span>`}</i><small>${n}</small></button>`)}</div><${Install}/></div>`;
 }
 function Themes({small}) {
   const S = get();
