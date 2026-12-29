@@ -91,7 +91,7 @@ export function status(S) {
 }
 export function Figure({weigh,goals}) {
   const S = get(), p = S.profile, dp = p.unit==='lb'?0:1, w = C.curWeight(S), h = p.height, first = S.weights[0], goal = goalOf(S), [pick,setV] = useState('now'), began = first && w && Math.abs(first.kg-w)>=.3, views = [began && ['start','Start '+C.wt(S,first.kg,dp)],w && ['now','Now '+C.wt(S,w,dp)],goal && ['goal','Goal '+C.wt(S,goal,dp)]].filter(Boolean), v = views.some(x => x[0]===pick)?pick:'now';
-  const kg = h && (v==='start'?first.kg:v==='goal'?goal:w), gap = x => say(S,Math.abs(x)), size = () => open(Shape,{title:'Your figure'}), b = h && w && NAMES.find(n => buildOf(h,w)<n[0])[1];
+  const kg = h && (v==='start'?first.kg:v==='goal'?goal:w), gap = x => say(S,Math.abs(x)), size = () => open(Shape,{title:'Your figure'}), b = h && w && NAMES.find(n => buildOf(h,kg)<n[0])[1];
   const [title,text] = v==='start' ? ['Where you began',`${say(S,first.kg)} on ${C.fmtDate(first.date)}. That is ${gap(w-first.kg)} from today.`] : v==='goal' ? ['Where you are heading',`${say(S,goal)}. That is ${gap(goal-w)} from today.`] : status(S);
   return html`<section class="card fig"><${Stage} fig=${p.figure} cm=${h} kg=${kg} ghost=${v==='now' && goal && Math.abs(goal-w)>=.3?goal:null} label=${h && w?`A figure drawn for ${tall(S,h)} and ${say(S,kg)}`:'A figure waiting for your height and weight'}/>
     <div class="fg"><input id="pname" class="ttl" aria-label="Your name" maxlength="40" placeholder="Your name" value=${p.name} onInput=${e => mut(S => { S.profile.name = e.target.value; })}/>${b && html`<span class="build">${b}</span>`}
