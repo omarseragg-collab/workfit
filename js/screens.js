@@ -6,8 +6,6 @@ import {Columns,Line,Spark,DayGrid,Legend} from './charts.js';
 import {begin,beginPast,Past,Activity,Weigh,WorkoutView,Picker,ExHistory} from './log.js';
 import {parse,apply} from './quick.js';
 import {Water} from './water.js';
-import {Planet} from './planet.js';
-import {Card} from './card.js';
 import {Beast} from './guy.js';
 import * as F from './fitbit.js';
 import * as C from './calc.js';
@@ -234,18 +232,12 @@ function goalList(S,edit) {
         ${G.weight && goalRow('Body weight',wp,1,cw?`${C.wt(S,cw)} ${u} now, goal ${C.wt(S,G.weight)} ${u}`:'Log your weight to start',() => open(Weigh,{title:'Log body weight'}),cw && `${C.wt(S,cw)}, goal ${C.wt(S,G.weight)} ${u}`)}
         ${G.lifts.map(l => { const b = C.best(S,l.ex), v = b?b.v:0; return goalRow(C.exOf(S,l.ex).name,v-l.from*.9,l.kg-l.from*.9,`${C.wt(S,v)} of ${C.wt(S,l.kg)} ${u} estimated max`,() => open(ExHistory,{title:C.exOf(S,l.ex).name,id:l.ex}),`${C.wt(S,v)} of ${C.wt(S,l.kg)} ${u}`); })}`;
 }
-let idea = 'beast';
 function Looks() { return html`<${Themes}/>`; }
 function AllGoals({edit}) { return html`<ul class="goals">${goalList(get(),edit)}</ul><button class="btn quiet wide" onClick=${edit}>Edit goals</button>`; }
 export function Me() {
-  const S = get(), p = S.profile, t = C.today(), mon = C.monday(t), u = p.unit, cw = C.curWeight(S), G = S.goals, week = C.sessions(S,mon,t), sp = C.inRange(S.activities,mon,t).length, fd = S.fit.days[t], phone = useNarrow(), edit = () => open(Goals,{title:'Your goals',tall:true});
-  const start = S.weights.length?S.weights[0].kg:null, wp = G.weight && cw && start!==G.weight ? Math.max(0,Math.min(1,(start-cw)/(start-G.weight))) : cw && cw===G.weight ? 1 : 0, rows = goalList(S,edit);
-  const mini = [['Gym',week,G.gym,`${week}/${G.gym}`],['Sport',sp,G.sport,`${sp}/${G.sport}`],fd ? ['Steps',fd.steps||0,G.steps,fd.steps>=1e4?Math.round(fd.steps/1e3)+'k':C.num((fd.steps||0)/1e3)+'k'] : ['Weight',wp,1,cw?C.wt(S,cw):'–'],G.lifts.length ? (l => { const b = C.best(S,l.ex), v = b?b.v:0; return [C.exOf(S,l.ex).name.split(' ')[0],v-l.from*.9,l.kg-l.from*.9,C.wt(S,v,0)]; })(G.lifts[0]) : null].filter(Boolean);
-  const T = THEMES[S.theme]||THEMES.slate, st = F.status(), dock = [idea==='beast' && ['Goals','goal',() => open(AllGoals,{title:'Goals',edit})],['Fitbit','watch',() => open(Fit,{title:'Fitbit',solo:true}),st.err?'bad':S.fit.last?'ok':''],['Theme',null,() => open(Looks,{title:'Theme'})],['Training','bar',() => open(Training,{title:'Training',solo:true})],['Data','safe',() => open(Data,{title:'Your data',solo:true})]].filter(Boolean);
-  return html`<div class="me two"><div class="idea"><${Seg} label="Idea to preview" value=${idea} set=${k => { idea = k; poke(); }} options=${[['beast','Beast'],['planet','Planet'],['card','Player card']]}/></div>
-    <div class="mhero">${idea!=='card' ? html`<${idea==='planet'?Planet:Beast}/><input id="pname" class="ttl mid" aria-label="Your name" maxlength="40" placeholder="Your name" value=${p.name} onInput=${e => mut(S => { S.profile.name = e.target.value; })}/>
-      ${idea==='planet' && html`<button class="mini4" aria-label="Goals" onClick=${() => open(AllGoals,{title:'Goals',edit})}>${mini.map(([n,v,of,t]) => html`<span key=${n}><b>${t}</b><${Bar} v=${v} of=${of} label=""/><small>${n}</small></span>`)}</button>`}`
-      : html`<${Card} goals=${rows} edit=${edit}/>`}</div>
+  const S = get(), p = S.profile, edit = () => open(Goals,{title:'Your goals',tall:true});
+  const T = THEMES[S.theme]||THEMES.slate, st = F.status(), dock = [['Goals','goal',() => open(AllGoals,{title:'Goals',edit})],['Fitbit','watch',() => open(Fit,{title:'Fitbit',solo:true}),st.err?'bad':S.fit.last?'ok':''],['Theme',null,() => open(Looks,{title:'Theme'})],['Training','bar',() => open(Training,{title:'Training',solo:true})],['Data','safe',() => open(Data,{title:'Your data',solo:true})]];
+  return html`<div class="me two"><div class="mhero"><${Beast}/><input id="pname" class="ttl mid" aria-label="Your name" maxlength="40" placeholder="Your name" value=${p.name} onInput=${e => mut(S => { S.profile.name = e.target.value; })}/></div>
     <div class="dock4">${dock.map(([n,ic,on,k]) => html`<button key=${n} onClick=${on}><i class=${k||''}>${ic ? html`<${Icon} n=${ic}/>` : html`<span class="tri" style=${`background:radial-gradient(circle 30px at 20% 72%,${T.c[0]} 53.6%,${T.c[1]} 54.6% 74.7%,${T.c[2]} 75.8%)`}></span>`}</i><small>${n}</small></button>`)}</div><${Install}/></div>`;
 }
 function Themes({small}) {
