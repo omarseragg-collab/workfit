@@ -5,7 +5,7 @@ import {MUSCLES,MIDS} from './data.js';
 import {poke} from './store.js';
 export {html,render,useState,useEffect,useRef,useLayoutEffect};
 
-const P = {
+const P = {drop:'M12 3.5c3.2 3.9 6 7.3 6 10.7a6 6 0 0 1-12 0c0-3.4 2.8-6.8 6-10.7z',
   body:'M12 4.5m-2.3 0a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0-4.6 0M6 9.5c2-1 4-1.3 6-1.3s4 .3 6 1.3M9 8.6l.6 6.4L8.500 21M15 8.600l-.6 6.400L15.500 21M9.600 15h4.800',
   week:'M4 6.500h16v13.500H4zM4 10.500h16M8.500 4v4M15.500 4v4', plus:'M12 5v14M5 12h14', chart:'M4.500 19.500V13M9.500 19.500V8M14.500 19.500v-8M19.500 19.500V4.500',
   me:'M12 8m-3.700 0a3.700 3.700 0 1 0 7.400 0a3.700 3.700 0 1 0-7.400 0M4.500 20c.8-4 3.800-6 7.500-6s6.700 2 7.500 6', check:'M5 12.500l4.500 4.500L19 7.500', x:'M6 6l12 12M18 6L6 18',

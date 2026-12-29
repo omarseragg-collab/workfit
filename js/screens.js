@@ -6,6 +6,7 @@ import {Columns,Line,Spark,DayGrid,Legend} from './charts.js';
 import {begin,beginPast,Past,Activity,Weigh,WorkoutView,Picker,ExHistory} from './log.js';
 import {parse,apply} from './quick.js';
 import {Water} from './water.js';
+import {Figure,LiftTile,BadgeTile} from './figure.js';
 import * as F from './fitbit.js';
 import * as C from './calc.js';
 const plural = (n,a,b = a+'s') => n+' '+(n===1?a:b);
@@ -226,7 +227,7 @@ export function Me() {
   const S = get(), p = S.profile, t = C.today(), mon = C.monday(t), u = p.unit, cw = C.curWeight(S), G = S.goals, week = C.sessions(S,mon,t), sp = C.inRange(S.activities,mon,t).length, fd = S.fit.days[t], phone = useNarrow(), edit = () => open(Goals,{title:'Your goals',tall:true});
   const goalRow = (n,v,of,txt,act,brief) => html`<li key=${n}><button onClick=${act}><span><b>${n}</b><small>${phone && brief || txt}</small></span><${Bar} v=${v} of=${of} label=${txt}/></button></li>`;
   const start = S.weights.length?S.weights[0].kg:null, wp = G.weight && cw && start!==G.weight ? Math.max(0,Math.min(1,(start-cw)/(start-G.weight))) : cw && cw===G.weight ? 1 : 0;
-  return html`<div class="me"><header class="ph who"><i class="ava">${(p.name.trim()[0]||'R').toUpperCase()}</i><div><input id="pname" class="ttl" aria-label="Your name" maxlength="40" placeholder="Your name" value=${p.name} onInput=${e => mut(S => { S.profile.name = e.target.value; })}/><p class="note">${plural(S.workouts.length,'workout')} and ${plural(S.activities.length,'sport session')} since ${C.fmtDate(S.since,{month:'long',year:'numeric'})}</p></div></header>
+  return html`<div class="me"><div class="metop"><${Figure} weigh=${() => open(Weigh,{title:'Log body weight'})} goals=${edit}/><div class="ptiles"><${LiftTile}/><${BadgeTile}/></div></div>
     <div class="cols"><section class="card"><div class="sh2"><h2>Goals</h2><button class="btn quiet small" onClick=${edit}>Edit</button></div><ul class="goals">
         ${goalRow('Gym this week',week,G.gym,`${week} of ${G.gym} sessions`,edit)}${goalRow('Sport this week',sp,G.sport,`${sp} of ${G.sport} sessions`,edit)}
         ${fd && goalRow('Steps today',fd.steps||0,G.steps,`${(fd.steps||0).toLocaleString()} of ${G.steps.toLocaleString()}`,edit)}

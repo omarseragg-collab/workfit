@@ -14,5 +14,5 @@ export function sample() {
       else S.activities.push({id:C.uid(),date:d,sport:p.ref,mins:p.ref==='padel'?90:[75,90,90][Math.floor(rnd()*3)],level:rnd()<.35?2:1,note:'',kcal:Math.round(560+rnd()*240),hr:Math.round(136+rnd()*16)}); }
     if (C.wd(d)===0) S.weights.push({date:d,kg:Math.round((76+wk*.14+rnd()*.5)*10)/10});
     if (C.diff(d,t)<60) S.fit.days[d] = {steps:Math.round(d===t?6420:6200+rnd()*6500+(C.planFor(S,d).some(p => p.kind==='sport')?3200:0)),sleep:Math.round(390+rnd()*95),rhr:Math.round(59-wk*.2+rnd()*2.4),azm:Math.round(rnd()*60)}; }
-  S.goals.weight = 80; S.goals.lifts = [{ex:'bench',from:75,kg:100},{ex:'squat',from:96,kg:140}]; S.fit.last = Date.now()-12*6e4; S.workouts.sort((a,b) => a.start-b.start); return S;
+  S.goals.weight = 84; S.profile.height = 180; S.goals.lifts = [{ex:'bench',from:75,kg:100},{ex:'squat',from:96,kg:140}]; S.fit.last = Date.now()-12*6e4; S.workouts.sort((a,b) => a.start-b.start); return S;
 }
