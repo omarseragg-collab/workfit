@@ -36,11 +36,12 @@ const subs = new Set();
 export const get = () => S;
 export const onSaveError = f => { warn = f; };
 const flush = () => { if (!timer) return; clearTimeout(timer); timer = 0; try { window[area].setItem(key,JSON.stringify(S)); } catch (e) { warn && warn(e); } };
-export const poke = () => subs.forEach(f => f());
+let rev = 0;
+export const poke = () => { rev++; subs.forEach(f => f()); };
 export function mut(fn) { fn(S); if (!timer) timer = setTimeout(flush,120); poke(); }
 export function replace(x) { S = normalise(x); if (!timer) timer = setTimeout(flush,0); poke(); }
 export function wipe() { clearTimeout(timer); timer = 0; box(area,s => s.removeItem(key)); S = blank(); poke(); }
-export function useS() { const [,f] = useState(0); useEffect(() => { const g = () => f(n => n+1); subs.add(g); return () => subs.delete(g); },[]); return S; }
+export function useS() { const [,f] = useState(0), was = rev; useEffect(() => { const g = () => f(n => n+1); subs.add(g); if (was!==rev) g(); /* changed before we were listening */ return () => subs.delete(g); },[]); return S; }
 addEventListener('pagehide',flush); addEventListener('visibilitychange',() => document.hidden && flush());
 addEventListener('storage',e => { if (!isDemo && e.key===key && e.newValue && !timer) { try { S = normalise(JSON.parse(e.newValue)); poke(); } catch {} } });
 
